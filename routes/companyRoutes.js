@@ -21,7 +21,7 @@ router.post("/login1", checkCompanyRegistered, async (req, res) => {
         const isMatch = await company.comparePassword(password);
         if (!isMatch) {
             req.flash("error", "Invalid email or password");
-            return res.redirect("/company/login1");
+            return res.redirect("/company/login");
         }
 
         // Save session
@@ -38,7 +38,7 @@ router.post("/login1", checkCompanyRegistered, async (req, res) => {
     } catch (err) {
         console.error(err);
         req.flash("error", "Login failed");
-        res.redirect("/company/login1");
+        res.redirect("/company/login");
     }
 });
 

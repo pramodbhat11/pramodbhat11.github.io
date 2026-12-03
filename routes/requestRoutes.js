@@ -1,14 +1,19 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const router = express.Router();
 const Request = require("../models/Request");
 const FarmersListing = require("../models/FarmersListing");
 const CompanyListing = require("../models/CompanyListing");
-const { isLoggedIn } = require("../middleware"); // Assuming you have an isLoggedIn middleware
+const { isLoggedIn } = require("../middleware");
+const { requireCsrf } = require("../middleware/csrf");
 
-// Middleware to check if user is logged in
+// Middleware to check if user is logged in (JSON)
 const checkAuth = (req, res, next) => {
-    if (!req.isAuthenticated()) {
+    if (!req.isAuthenticated() || !req.user) {
         return res.status(401).json({ success: false, error: "Please login to send requests" });
+    }
+    if (req.user.isProfileCompleted === false) {
+        return res.status(403).json({ success: false, error: "Please complete your profile first" });
     }
     next();
 };
@@ -16,9 +21,15 @@ const checkAuth = (req, res, next) => {
 // --- API Endpoints for Ajax/Fetch calls ---
 
 // 1. Send Request
-router.post("/request/create", checkAuth, async (req, res) => {
+router.post("/request/create", checkAuth, requireCsrf, async (req, res) => {
     try {
         const { receiverId, receiverModel, listingId, listingModel, message } = req.body;
+        if (!mongoose.isValidObjectId(receiverId) || (receiverModel && receiverModel !== "FarmerLogin" && receiverModel !== "CompanyLogin")) {
+            return res.status(400).json({ success: false, error: "Invalid request recipient." });
+        }
+        if (listingId && !mongoose.isValidObjectId(listingId)) {
+            return res.status(400).json({ success: false, error: "Invalid listing reference." });
+        }
         const senderId = req.user._id;
         // Helper to get model name safely
         const getModelName = (u) => {
@@ -76,10 +87,16 @@ router.post("/request/create", checkAuth, async (req, res) => {
 });
 
 // 2. Update Request Status (Accept/Reject)
-router.post("/request/:id/status", checkAuth, async (req, res) => {
+router.post("/request/:id/status", checkAuth, requireCsrf, async (req, res) => {
     try {
         const { status } = req.body; // 'ACCEPTED' or 'REJECTED'
+        if (status !== "ACCEPTED" && status !== "REJECTED") {
+            return res.status(400).json({ success: false, error: "Invalid request status." });
+        }
         const requestId = req.params.id;
+        if (!mongoose.isValidObjectId(requestId)) {
+            return res.status(400).json({ success: false, error: "Invalid request ID." });
+        }
         const userId = req.user._id;
 
         const request = await Request.findById(requestId);
@@ -121,12 +138,7 @@ router.post("/request/:id/status", checkAuth, async (req, res) => {
 // --- View Routes ---
 
 // 3. User Dashboard (Incoming & Sent Requests)
-router.get("/dashboard", async (req, res) => {
-    if (!req.isAuthenticated()) {
-        req.flash("error", "Please login to view dashboard");
-        return res.redirect("/login");
-    }
-
+router.get("/dashboard", isLoggedIn, async (req, res) => {
     try {
         const userId = req.user._id;
 

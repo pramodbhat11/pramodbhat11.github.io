@@ -1,48 +1,107 @@
-<% layout('layouts/boilerplate') %>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Company Profile | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="stylesheet" href="/css/login.css">
+</head>
+<body class="auth-page">
+    <header class="auth-topbar">
+        <a href="/" class="auth-brand"><img src="/images/logo.jpg" alt="" class="auth-brand__logo"><span>WasteToWealth</span></a>
+        <nav class="auth-nav" aria-label="Primary navigation">
+            <a href="/" class="auth-nav__link">Home</a>
+            <a href="/farmer/listings" class="auth-nav__link">Farmer Listings</a>
+            <a href="/company/listings" class="auth-nav__link">Company Listings</a>
+        </nav>
+    </header>
 
-    <div class="row justify-content-center mt-5">
-        <div class="col-md-6">
-            <div class="card shadow">
-                <div class="card-body p-4">
-                    <h2 class="text-center mb-4">Complete Company Profile</h2>
-                    <div class="alert alert-info">
-                        Please provide the additional details to complete your registration.
+    <main class="auth-main">
+        <div class="auth-card auth-card--complete">
+            <div class="onboarding-steps" aria-label="Registration progress">
+                <span class="onboarding-step is-done">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span>Google Verified</span>
+                </span>
+                <span class="onboarding-step__sep" aria-hidden="true"></span>
+                <span class="onboarding-step is-current">2. Company Profile</span>
+            </div>
+
+            <div class="auth-card__header">
+                <span class="auth-card__eyebrow">Company Onboarding</span>
+                <h2>Complete company profile</h2>
+                <p class="auth-subtitle">Add your business and contact details to start sourcing agricultural waste.</p>
+            </div>
+
+            <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
+
+            <div class="profile-chip">
+                <% if (currentUser && currentUser.picture) { %>
+                    <img class="profile-chip__avatar" src="<%= currentUser.picture %>" alt="Company profile picture">
+                <% } else { %>
+                    <span class="profile-chip__avatar"><%= (currentUser && currentUser.companyName ? currentUser.companyName.charAt(0) : 'C').toUpperCase() %></span>
+                <% } %>
+                <div class="profile-chip__meta">
+                    <div class="profile-chip__name"><%= currentUser.companyName %></div>
+                    <div class="profile-chip__email"><%= currentUser.email %></div>
+                </div>
+                <span class="verified-badge">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <span>Google</span>
+                </span>
+            </div>
+
+            <form class="auth-form" action="/company/register/complete" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="companyName">Company Name</label>
+                        <input type="text" id="companyName" name="companyName" value="<%= currentUser && currentUser.companyName ? currentUser.companyName : '' %>" required placeholder="Enter your company name">
                     </div>
 
-                    <form action="/company/register/complete" method="POST">
-
-                        <div class="mb-3">
-                            <label for="companyName" class="form-label">Company Name (from Google)</label>
-                            <input type="text" class="form-control" value="<%= currentUser.companyName %>" disabled>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email (from Google)</label>
-                            <input type="email" class="form-control" value="<%= currentUser.email %>" disabled>
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="industryType" class="form-label">Industry Type</label>
-                            <input type="text" class="form-control" id="industryType" name="industryType" required
-                                placeholder="E.g. Bio-fuel, Textile">
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="contactNumber" class="form-label">Contact Number</label>
-                            <input type="tel" class="form-control" id="contactNumber" name="contactNumber" required
-                                placeholder="Enter contact number">
-                        </div>
-
-                        <div class="mb-3">
-                            <label for="address" class="form-label">Address</label>
-                            <textarea class="form-control" id="address" name="address" required
-                                placeholder="Company Address"></textarea>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Complete Registration</button>
-
-                    </form>
+                    <div class="form-group">
+                        <label for="ownerName">Contact Person</label>
+                        <input type="text" id="ownerName" name="ownerName" value="<%= currentUser && currentUser.ownerName ? currentUser.ownerName : '' %>" required placeholder="Primary contact name">
+                    </div>
                 </div>
-            </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contactNumber">Phone Number</label>
+                        <input type="tel" id="contactNumber" name="contactNumber" value="<%= currentUser && currentUser.contactNumber ? currentUser.contactNumber : '' %>" maxlength="15" minlength="10" pattern="\+?[0-9]{10,15}" required placeholder="10-digit phone number">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="industryType">Industry Type</label>
+                        <input type="text" id="industryType" name="industryType" value="<%= currentUser && currentUser.industryType ? currentUser.industryType : '' %>" required placeholder="e.g. Bio-fuel, Packaging">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="address">Business Location</label>
+                    <input type="text" id="address" name="address" value="<%= currentUser && currentUser.address ? currentUser.address : '' %>" required placeholder="City, industrial area, or full address">
+                </div>
+
+                <div class="form-group">
+                    <label for="companyDetails">Company Details (Optional)</label>
+                    <textarea id="companyDetails" name="companyDetails" placeholder="Agricultural waste materials you source or processing capacity"><%= currentUser && currentUser.companyDetails ? currentUser.companyDetails : '' %></textarea>
+                </div>
+
+                <button type="submit" class="btn-complete-submit">
+                    <span>Save &amp; Continue to Dashboard</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"/>
+                        <path d="m12 5 7 7-7 7"/>
+                    </svg>
+                </button>
+            </form>
         </div>
-    </div>
+    </main>
+</body>
+</html>

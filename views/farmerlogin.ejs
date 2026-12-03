@@ -1,53 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farmer Login</title>
+    <title>Farmer Sign In | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
     <link rel="stylesheet" href="/css/login.css">
 </head>
+<body class="auth-page">
+    <header class="auth-topbar">
+        <a href="/" class="auth-brand"><img src="/images/logo.jpg" alt="" class="auth-brand__logo"><span>WasteToWealth</span></a>
+        <nav class="auth-nav" aria-label="Primary navigation">
+            <a href="/" class="auth-nav__link">Home</a>
+            <a href="/farmer/listings" class="auth-nav__link">Farmer Listings</a>
+            <a href="/company/listings" class="auth-nav__link">Company Listings</a>
+            <a href="/farmer/register" class="auth-nav__pill">Register</a>
+        </nav>
+    </header>
 
-<body>
-    <div class="login-container">
-        <h2>Farmer Login</h2>
-
-        <% if (error) { %>
-            <div class="alert alert-error">
-                <%= error %>
+    <main class="auth-main">
+        <div class="auth-card">
+            <div class="auth-card__header">
+                <span class="auth-card__eyebrow">Farmer Access</span>
+                <h2>Farmer Sign In</h2>
+                <p class="auth-subtitle">Sign in with your verified Google account to manage waste listings and connect with buyers.</p>
             </div>
-            <% } %>
-                <% if (success) { %>
-                    <div class="alert alert-success">
-                        <%= success %>
-                    </div>
-                    <% } %>
 
-                        <form action="/farmer/login" method="POST">
-                            <div class="form-group">
-                                <label for="email">Email</label>
-                                <input type="email" id="email" name="email" required>
-                            </div>
+            <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
 
-                            <div class="form-group">
-                                <label for="password">Password</label>
-                                <input type="password" id="password" name="password" required>
-                            </div>
+            <div class="role-summary-box">
+                <span class="role-summary-box__icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 20h10"/>
+                        <path d="M12 20v-8"/>
+                        <path d="M12 12c0-4.2 3-7 7-7 0 4.2-2.8 7-7 7Z"/>
+                        <path d="M12 14c-3.8 0-6.5-2.6-6.5-6.5 3.8 0 6.5 2.7 6.5 6.5Z"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="role-summary-box__title">Farmer Account</div>
+                    <div class="role-summary-box__desc">List agricultural waste and connect with companies.</div>
+                </div>
+            </div>
 
-                            <button type="submit" class="btn primary">Login</button>
-                        </form>
+            <form class="oauth-form" action="/auth/google/farmer/login" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn-google-primary">
+                    <%- include("partials/google-icon") %>
+                    <span>Continue with Google</span>
+                </button>
+            </form>
 
-                        <div style="text-align: center; margin: 15px 0;">
-                            <p>Or</p>
-                            <a href="/auth/google/farmer/login" style="text-decoration: none;">
-                                <img src="/images/google_signin.png" alt="Sign in with Google"
-                                    style="height: 40px; cursor: pointer;">
-                            </a>
-                        </div>
-
-                        <p>Don't have an account? <a href="/farmer/register">Register as Farmer</a></p>
-                        <p><a href="/login">Back to User Type Selection</a></p>
-    </div>
+            <p class="auth-footer">Don't have a farmer account? <a href="/farmer/register">Register</a></p>
+            <p class="auth-subfooter"><a href="/login?role=farmer">Switch to role selection</a></p>
+        </div>
+    </main>
 </body>
-
 </html>

@@ -39,3 +39,38 @@ Attempting to send to prathambhat000@gmail.com with OTP 258425
 Success sending to prathambhat000@gmail.com
 Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 184954
 Success sending to 01fe23bcs296@kletech.ac.in
+Attempting to send to pramodbhat881@gmail.com with OTP 248608
+Success sending to pramodbhat881@gmail.com
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 277143
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 41be03b00d2f7-c7fc33d4e11sm646875a12.24 - gsmtp
+Attempting to send to erranapatil@gmail.com with OTP 749947
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-47f85c7880dsm29724905f8f.37 - gsmtp
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 140623
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-47f85b9a5c4sm28224515f8f.8 - gsmtp
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 390446
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-485885b7bfasm13106142f8f.29 - gsmtp
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 432974
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 5b1f17b1804b1-49cee80eda4sm214886225e9.15 - gsmtp
+Attempting to send to pramodbhat396@gmail.com with OTP 839303
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 5b1f17b1804b1-49cff81c9b5sm59862165e9.4 - gsmtp
+Attempting to send to prathambhat000@gmail.com with OTP 380963
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials ffacd0b85a97d-485885b1320sm12455256f8f.27 - gsmtp
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 279792
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 537198
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 291293
+Attempting to send to 01fe23bcs296@kletech.ac.in with OTP 274766
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 5a478bee46e88-386ffc4ab65sm7766955eec.22 - gsmtp
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials a92af1059eb24-1b5566c1142sm69226142c88.2 - gsmtp
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials 5a478bee46e88-385666e7f59sm95966308eec.6 - gsmtp
+Error sending: Invalid login: 535-5.7.8 Username and Password not accepted. For more information, go to
+535 5.7.8  https://support.google.com/mail/?p=BadCredentials a92af1059eb24-1b55682d301sm72708834c88.10 - gsmtp

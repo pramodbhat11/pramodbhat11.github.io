@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt");
 const passportLocalMongoose = require("passport-local-mongoose");
 
 const Schema = mongoose.Schema;
@@ -9,15 +8,18 @@ const CompanyLoginSchema = new Schema({
     ownerName: { type: String },
     industryType: { type: String },
 
-    email: { type: String, required: true, unique: true },
-    googleId: { type: String }, // For Google OAuth
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    googleId: { type: String }, // Google OAuth subject identifier (sub)
+    picture: { type: String },
+    authProvider: { type: String, enum: ["local", "google"], default: "google" },
     otp: { type: String },
     otpExpires: { type: Date },
     isVerified: { type: Boolean, default: false },
-    isProfileCompleted: { type: Boolean, default: true },
+    isProfileCompleted: { type: Boolean, default: false },
     contactNumber: { type: String },
 
     address: { type: String },
+    companyDetails: { type: String },
     location: {
         district: { type: String },
         state: { type: String }
@@ -31,6 +33,11 @@ const CompanyLoginSchema = new Schema({
     companyLicenseNumber: { type: String }
 
 }, { timestamps: true });
+
+CompanyLoginSchema.index(
+    { googleId: 1 },
+    { unique: true, partialFilterExpression: { googleId: { $type: "string" } } }
+);
 
 // Plugin for passport-local-mongoose to handle authentication
 CompanyLoginSchema.plugin(passportLocalMongoose, {

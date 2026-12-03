@@ -1,0 +1,11 @@
+<% if (typeof error !== "undefined" && error && error.length) { %>
+    <div class="alert alert-error" role="alert">
+        <div><%= error %></div>
+        <% if (typeof authHint !== "undefined" && authHint && authHint.url && authHint.label) { %>
+            <a href="<%= authHint.url %>" class="alert-hint-link"><%= authHint.label %> &rarr;</a>
+        <% } %>
+    </div>
+<% } %>
+<% if (typeof success !== "undefined" && success && success.length) { %>
+    <div class="alert alert-success" role="status"><%= success %></div>
+<% } %>

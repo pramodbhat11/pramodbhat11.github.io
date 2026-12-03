@@ -1,12 +1,3 @@
-module.exports = function (req, res, next) {
-    if (
-        req.isAuthenticated() &&
-        req.user &&
-        req.user.constructor.modelName === "FarmerLogin"
-    ) {
-        return next();
-    }
+const { farmerAuth } = require("./index");
 
-    req.flash("error", "Please login first!");
-    return res.redirect("/farmer/login");
-};
+module.exports = farmerAuth;

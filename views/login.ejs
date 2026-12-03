@@ -3,45 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login As</title>
+    <title>Sign In | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
     <link rel="stylesheet" href="/css/login.css">
 </head>
-<body>
-    <div class="login-container">
-        <h2>Login As</h2>
-        
-        <% if (error) { %>
-            <div class="alert alert-error"><%= error %></div>
-        <% } %>
-        <% if (success) { %>
-            <div class="alert alert-success"><%= success %></div>
-        <% } %>
+<body class="auth-page">
+    <header class="auth-topbar">
+        <a href="/" class="auth-brand"><img src="/images/logo.jpg" alt="" class="auth-brand__logo"><span>WasteToWealth</span></a>
+        <nav class="auth-nav" aria-label="Primary navigation">
+            <a href="/" class="auth-nav__link">Home</a>
+            <a href="/farmer/listings" class="auth-nav__link">Farmer Listings</a>
+            <a href="/company/listings" class="auth-nav__link">Company Listings</a>
+            <a href="<%= role === 'company' ? '/company/register' : '/register' %>" class="auth-nav__pill">Register</a>
+        </nav>
+    </header>
 
-        <select id="userType" required>
-            <option value="">Select User Type</option>
-            <option value="farmer">Farmer</option>
-            <option value="company">Company</option>
-        </select>
+    <main class="auth-main">
+        <div class="auth-card">
+            <div class="auth-card__header">
+                <span class="auth-card__eyebrow">Google Sign In</span>
+                <h2>Welcome back</h2>
+                <p class="auth-subtitle">Select your account role and sign in securely with Google.</p>
+            </div>
 
-        <button onclick="goToLogin()">Continue</button>
+            <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
 
-        <p>Don't have an account? <a href="/register">Signup</a></p>
-    </div>
+            <div class="role-tabs" role="tablist" aria-label="Account role">
+                <button type="button" class="role-tab <%= role !== 'company' ? 'is-active' : '' %>" data-role="farmer">Farmer</button>
+                <button type="button" class="role-tab <%= role === 'company' ? 'is-active' : '' %>" data-role="company">Company</button>
+            </div>
+
+            <div class="role-summary-box">
+                <span class="role-summary-box__icon" aria-hidden="true">
+                    <svg id="roleIconFarmer" <%= role === 'company' ? 'hidden' : '' %> width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 20h10"/>
+                        <path d="M12 20v-8"/>
+                        <path d="M12 12c0-4.2 3-7 7-7 0 4.2-2.8 7-7 7Z"/>
+                        <path d="M12 14c-3.8 0-6.5-2.6-6.5-6.5 3.8 0 6.5 2.7 6.5 6.5Z"/>
+                    </svg>
+                    <svg id="roleIconCompany" <%= role === 'company' ? '' : 'hidden' %> width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="16" height="18" x="4" y="3" rx="2"/>
+                        <path d="M9 21v-4h6v4"/>
+                        <path d="M8 7h.01"/><path d="M12 7h.01"/><path d="M16 7h.01"/>
+                        <path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/>
+                    </svg>
+                </span>
+                <div>
+                    <div id="roleTitle" class="role-summary-box__title"><%= role === 'company' ? 'Company Account' : 'Farmer Account' %></div>
+                    <div id="roleDesc" class="role-summary-box__desc">
+                        <%= role === 'company'
+                            ? 'Discover agricultural waste and connect with farmers.'
+                            : 'List agricultural waste and connect with companies.' %>
+                    </div>
+                </div>
+            </div>
+
+            <form id="googleAuthForm" class="oauth-form" action="<%= role === 'company' ? '/auth/google/company/login' : '/auth/google/farmer/login' %>" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn-google-primary">
+                    <%- include("partials/google-icon") %>
+                    <span>Continue with Google</span>
+                </button>
+            </form>
+
+            <p class="auth-note">Sign in uses verified Google OAuth only.</p>
+            <p class="auth-footer">Don't have an account? <a id="switchModeLink" href="<%= role === 'company' ? '/company/register' : '/farmer/register' %>">Register</a></p>
+        </div>
+    </main>
 
     <script>
-        function goToLogin() {
-            const type = document.getElementById("userType").value;
+        (function () {
+            const roleTabs = document.querySelectorAll(".role-tab");
+            const googleForm = document.getElementById("googleAuthForm");
+            const switchModeLink = document.getElementById("switchModeLink");
+            const roleTitle = document.getElementById("roleTitle");
+            const roleDesc = document.getElementById("roleDesc");
+            const farmerIcon = document.getElementById("roleIconFarmer");
+            const companyIcon = document.getElementById("roleIconCompany");
 
-            if (type === "farmer") {
-                window.location.href = "/farmer/login";
-            } 
-            else if (type === "company") {
-                window.location.href = "/company/login1";
-            } 
-            else {
-                alert("Please select a user type");
+            function setRole(selectedRole) {
+                const isCompany = selectedRole === "company";
+                roleTabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.role === selectedRole));
+                googleForm.action = isCompany ? "/auth/google/company/login" : "/auth/google/farmer/login";
+                switchModeLink.href = isCompany ? "/company/register" : "/farmer/register";
+                roleTitle.textContent = isCompany ? "Company Account" : "Farmer Account";
+                roleDesc.textContent = isCompany
+                    ? "Discover agricultural waste and connect with farmers."
+                    : "List agricultural waste and connect with companies.";
+                farmerIcon.hidden = isCompany;
+                companyIcon.hidden = !isCompany;
             }
-        }
+
+            roleTabs.forEach((tab) => {
+                tab.addEventListener("click", () => setRole(tab.dataset.role));
+            });
+        })();
     </script>
 </body>
 </html>

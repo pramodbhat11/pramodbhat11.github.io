@@ -1,4 +1,5 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const router = express.Router();
 const Follow = require("../models/Follow");
 const FarmerLogin = require("../models/farmerlogin");
@@ -6,16 +7,19 @@ const CompanyLogin = require("../models/companylogin");
 const FarmersListing = require("../models/FarmersListing");
 const CompanyListing = require("../models/CompanyListing");
 const { isLoggedIn } = require("../middleware");
+const { requireCsrf } = require("../middleware/csrf");
 
 // Helper to get user model name
 const getModelName = (user) => {
-    if (user.companyName) return 'CompanyLogin';
-    if (user.name) return 'FarmerLogin'; // Simplistic check
-    return user.constructor.modelName;
+    if (user && user.constructor && user.constructor.modelName) {
+        return user.constructor.modelName;
+    }
+    if (user && user.companyName) return "CompanyLogin";
+    return "FarmerLogin";
 };
 
 // 1. Follow User
-router.post("/follow/:id", async (req, res) => {
+router.post("/follow/:id", requireCsrf, async (req, res) => {
     if (!req.isAuthenticated()) {
         return res.status(401).json({ success: false, error: "Please login to follow" });
     }
@@ -23,6 +27,9 @@ router.post("/follow/:id", async (req, res) => {
     try {
         const targetId = req.params.id;
         const { targetModel } = req.body; // 'FarmerLogin' or 'CompanyLogin'
+        if (!mongoose.isValidObjectId(targetId) || (targetModel !== "FarmerLogin" && targetModel !== "CompanyLogin")) {
+            return res.status(400).json({ success: false, error: "Invalid follow target." });
+        }
         const currentUserId = req.user._id;
         const currentUserModel = getModelName(req.user);
 
@@ -56,7 +63,7 @@ router.post("/follow/:id", async (req, res) => {
 });
 
 // 2. Unfollow User
-router.post("/unfollow/:id", async (req, res) => {
+router.post("/unfollow/:id", requireCsrf, async (req, res) => {
     if (!req.isAuthenticated()) {
         return res.status(401).json({ success: false, error: "Please login to unfollow" });
     }
@@ -90,7 +97,7 @@ router.get("/profile", (req, res) => {
 });
 
 // 3. View Profile (Specific ID)
-router.get("/profile/:id", async (req, res) => {
+router.get("/profile/:id", isLoggedIn, async (req, res) => {
     try {
         const userId = req.params.id;
         const { type } = req.query; // 'FarmerLogin' or 'CompanyLogin'
@@ -102,11 +109,15 @@ router.get("/profile/:id", async (req, res) => {
         if (type === 'FarmerLogin') {
             userProfile = await FarmerLogin.findById(userId);
             modelName = 'FarmerLogin';
-            listings = await FarmersListing.find({ email: userProfile.email });
+            if (userProfile) {
+                listings = await FarmersListing.find({ email: userProfile.email });
+            }
         } else if (type === 'CompanyLogin') {
             userProfile = await CompanyLogin.findById(userId);
             modelName = 'CompanyLogin';
-            listings = await CompanyListing.find({ contactEmail: userProfile.email });
+            if (userProfile) {
+                listings = await CompanyListing.find({ contactEmail: userProfile.email });
+            }
         } else {
             // Fallback strategy: Try to find in Farmer, then Company
             userProfile = await FarmerLogin.findById(userId);
@@ -159,7 +170,7 @@ router.get("/profile/:id", async (req, res) => {
 });
 
 // 4. View Followers List
-router.get("/profile/:id/followers", async (req, res) => {
+router.get("/profile/:id/followers", isLoggedIn, async (req, res) => {
     try {
         const userId = req.params.id;
         const followers = await Follow.find({ followingId: userId }).populate('followerId');
@@ -171,7 +182,7 @@ router.get("/profile/:id/followers", async (req, res) => {
 });
 
 // 5. View Following List
-router.get("/profile/:id/following", async (req, res) => {
+router.get("/profile/:id/following", isLoggedIn, async (req, res) => {
     try {
         const userId = req.params.id;
         const following = await Follow.find({ followerId: userId }).populate('followingId');

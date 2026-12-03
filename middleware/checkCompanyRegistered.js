@@ -7,7 +7,7 @@ const checkCompanyRegistered = async (req, res, next) => {
         const company = await CompanyLogin.findOne({ email });
         if (!company) {
             req.flash("error", "Company not registered. Please register first.");
-            return res.redirect("/company/login1");
+            return res.redirect("/company/login");
         }
 
         req.company = company; // attach company to request
@@ -15,7 +15,7 @@ const checkCompanyRegistered = async (req, res, next) => {
     } catch (err) {
         console.error(err);
         req.flash("error", "Something went wrong");
-        res.redirect("/company/login1");
+        res.redirect("/company/login");
     }
 };
 

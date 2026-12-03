@@ -1,299 +1,288 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WasteToWealth | Home</title>
-
-    <link rel="stylesheet" href="/css/home.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WasteToWealth | Agricultural Waste Marketplace</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="stylesheet" href="/css/home.css">
 </head>
+<body class="home-page">
+    <%
+        const isCompany = Boolean(currentUser && currentUser.constructor && currentUser.constructor.modelName === "CompanyLogin");
+        const displayName = currentUser ? (currentUser.companyName || currentUser.name || currentUser.email) : "";
+        const formattedDate = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
+        const farmerBaseUrl = currentUser ? "/farmers" : "/farmer/listings";
+        const companyBaseUrl = currentUser ? "/companies" : "/company/listings";
+    %>
 
-<body>
+    <%- include("partials/navbar", { activePage: "home", currentUser, csrfToken }) %>
 
-    <!-- ================= HEADER / NAVBAR ================= -->
-    <header class="navbar">
-        <div class="nav-container">
-
-            <!-- Logo -->
-            <h2 class="logo">🌱 WasteToWealth</h2>
-
-            <!-- Auth Actions -->
-            <nav class="nav-actions">
-                <a href="/crop-info" class="btn btn-outline"
-                    style="border-color: #27ae60; color: #27ae60; margin-right: 10px;">
-                    <i class="fas fa-robot"></i> Crop AI
-                </a>
-                <% if (!currentUser) { %>
-                    <a href="/login" class="btn btn-outline">Login</a>
-                    <a href="/register" class="btn btn-primary">Register</a>
-                    <% } else { %>
-                        <span class="welcome">Welcome, <%= currentUser.email %></span>
-
-                        <a href="/logout" class="btn btn-danger">Logout</a>
-                        <% } %>
-            </nav>
-
-        </div>
-    </header>
-
-    <!-- ================= HERO ================= -->
-    <section class="hero hero-bg">
-
-        <!-- Overlay -->
-        <div class="hero-overlay"></div>
-
-        <div class="hero-container">
-
-            <!-- Hero Content -->
-            <div class="hero-text">
-
-                <span class="hero-badge">
-                    🌱 Sustainable • Profitable • Green
-                </span>
-
-                <h1>
-                    Turning <span>Waste</span> Into <span>Wealth</span>
-                </h1>
-
-                <p>
-                    Connecting farmers and industries to convert waste into income
-                    while building a cleaner and greener future.
-                </p>
-
-                <div class="hero-buttons">
-                    <a href="/farmer/listings" class="btn btn-primary">
-                        <i class="fas fa-seedling"></i> Farmer Listings
-                    </a>
-
-                    <a href="/companies" class="btn btn-outline">
-                        <i class="fas fa-industry"></i> Company Listings
-                    </a>
+    <main class="home-main">
+        <section class="welcome-card">
+            <div class="welcome-card__copy">
+                <div class="welcome-card__date">
+                    <span class="welcome-card__date-dot" aria-hidden="true"></span>
+                    <span><%= formattedDate %></span>
                 </div>
+                <% if (currentUser) { %>
+                    <h1 class="welcome-card__serif">
+                        Welcome back,
+                        <span class="welcome-card__name"><%= displayName %></span>
+                    </h1>
+                    <p class="welcome-card__sub">
+                        <%= isCompany
+                            ? "Source verified agricultural waste, review farmer listings, or manage your company requirements from the tabs above."
+                            : "List available crop residue, connect with industrial buyers, or explore live requirements from the tabs above." %>
+                    </p>
+                <% } else { %>
+                    <h1 class="welcome-card__serif">
+                        Turn Waste Into
+                        <span class="welcome-card__name">Wealth.</span>
+                    </h1>
+                    <p class="welcome-card__sub">
+                        Connecting farmers and companies to transform agricultural waste into valuable resources.
+                    </p>
+                    <p class="welcome-card__tagline">Connect. Reuse. Earn. Sustain.</p>
+                <% } %>
 
+                <div class="welcome-card__actions">
+                    <% if (currentUser) { %>
+                        <a href="<%= isCompany ? '/companies/new' : '/farmers/new' %>" class="btn-dark-pill">
+                            <%= isCompany ? "Post Requirement" : "Add Waste Listing" %>
+                        </a>
+                        <a href="<%= isCompany ? '/farmers' : '/companies' %>" class="btn-light-pill">
+                            <%= isCompany ? "Browse Farmer Waste" : "Browse Requirements" %>
+                        </a>
+                    <% } else { %>
+                        <a href="/register" class="btn-dark-pill">Register Now</a>
+                        <a href="/farmer/listings" class="btn-light-pill">Explore Farmer Listings</a>
+                        <a href="/company/listings" class="btn-light-pill">Explore Company Listings</a>
+                    <% } %>
+                </div>
             </div>
 
-        </div>
-    </section>
+            <aside class="hero-visual" aria-label="Marketplace pulse">
+                <img src="/images/hero-agriculture.jpg" alt="Agricultural crop residue transformed into clean renewable biomass" class="hero-visual__img">
+                <div class="hero-visual__scrim" aria-hidden="true"></div>
+                <div class="hero-visual__overlay">
+                    <div class="hero-panel__head">
+                        <span>Marketplace Pulse</span>
+                        <span class="hero-panel__badge">Live</span>
+                    </div>
+                    <div class="hero-panel__grid">
+                        <div class="hero-metric">
+                            <div class="hero-metric__val"><%= typeof totalFarmers !== "undefined" ? totalFarmers : 0 %></div>
+                            <div class="hero-metric__lbl">Farmer Waste Lots</div>
+                        </div>
+                        <div class="hero-metric">
+                            <div class="hero-metric__val"><%= typeof totalCompanies !== "undefined" ? totalCompanies : 0 %></div>
+                            <div class="hero-metric__lbl">Buyer Demands</div>
+                        </div>
+                    </div>
+                    <a href="<%= currentUser ? '/dashboard' : '/register' %>" class="hero-panel__link">
+                        <span><%= currentUser ? "Open Requests & Orders Dashboard" : "Create Account to Get Started" %></span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </aside>
+        </section>
 
-    <!-- ================= STATS SECTION ================= -->
-    <% if (typeof totalCompanies !=='undefined' && typeof totalFarmers !=='undefined' ) { %>
-        <section class="section">
-            <h2 class="section-title">Platform Impact</h2>
+        <section class="trust-strip" aria-label="Supported industries and platform highlights">
+            <span class="trust-strip__label">Serving Clean Sectors</span>
+            <div class="trust-strip__pills">
+                <span class="trust-pill"><span class="trust-pill__dot" aria-hidden="true"></span>Bio-Fuel &amp; Pellet Plants</span>
+                <span class="trust-pill"><span class="trust-pill__dot" aria-hidden="true"></span>Eco-Packaging &amp; Paper</span>
+                <span class="trust-pill"><span class="trust-pill__dot" aria-hidden="true"></span>Organic Composting</span>
+                <span class="trust-pill"><span class="trust-pill__dot" aria-hidden="true"></span>Zero-Middleman Deals</span>
+            </div>
+        </section>
 
-            <div class="card-grid">
-                <div class="card">
-                    <h3>
-                        <%= totalFarmers %>
-                    </h3>
-                    <p>Farmers Connected</p>
+        <section id="categories" class="section-block">
+            <div class="section-head">
+                <h2>Popular Crop Residues</h2>
+                <a href="<%= farmerBaseUrl %>">Browse all listings &rarr;</a>
+            </div>
+            <div class="categories-grid">
+                <div class="category-card">
+                    <img src="/images/cat-sugarcane.jpg" alt="Sugarcane bagasse fiber bundles" class="category-card__img">
+                    <div class="category-card__scrim" aria-hidden="true"></div>
+                    <div class="category-card__body">
+                        <span class="category-card__tag">Bio-Fuel &amp; Paper</span>
+                        <div class="category-card__title">Sugarcane Bagasse</div>
+                        <div class="category-card__hint">High-calorific biomass &amp; pulp</div>
+                    </div>
                 </div>
 
-                <div class="card">
-                    <h3>
-                        <%= totalCompanies %>
-                    </h3>
-                    <p>Companies Registered</p>
+                <div class="category-card">
+                    <img src="/images/cat-rice-husk.jpg" alt="Golden rice husk and straw bales" class="category-card__img">
+                    <div class="category-card__scrim" aria-hidden="true"></div>
+                    <div class="category-card__body">
+                        <span class="category-card__tag">Biomass &amp; Packaging</span>
+                        <div class="category-card__title">Rice Husk &amp; Straw</div>
+                        <div class="category-card__hint">Clean briquettes &amp; tableware</div>
+                    </div>
                 </div>
 
-                <div class="card">
-                    <h3>0+</h3>
-                    <p>Tons of Waste Processed</p>
+                <div class="category-card">
+                    <img src="/images/cat-coconut-corn.jpg" alt="Coconut shells and dried corn cobs" class="category-card__img">
+                    <div class="category-card__scrim" aria-hidden="true"></div>
+                    <div class="category-card__body">
+                        <span class="category-card__tag">Bio-Char &amp; Energy</span>
+                        <div class="category-card__title">Coconut &amp; Corn Cobs</div>
+                        <div class="category-card__hint">Activated carbon &amp; pellets</div>
+                    </div>
+                </div>
+
+                <div class="category-card">
+                    <img src="/images/cat-cotton-fibre.jpg" alt="Cotton stalks and natural plant fibers" class="category-card__img">
+                    <div class="category-card__scrim" aria-hidden="true"></div>
+                    <div class="category-card__body">
+                        <span class="category-card__tag">Textiles &amp; Pulp</span>
+                        <div class="category-card__title">Cotton &amp; Fibre Waste</div>
+                        <div class="category-card__hint">Eco-boards &amp; organic compost</div>
+                    </div>
                 </div>
             </div>
         </section>
+
+        <% if (currentUser && currentUser.isProfileCompleted !== false && typeof recentFarmerListings !== "undefined" && recentFarmerListings.length > 0) { %>
+            <section class="section-block">
+                <div class="section-head">
+                    <h2>Latest Farmer Waste Lots</h2>
+                    <a href="<%= farmerBaseUrl %>">View all farmer listings &rarr;</a>
+                </div>
+                <div class="cards-grid">
+                    <% recentFarmerListings.forEach(listing => { %>
+                        <article class="photo-card">
+                            <div class="photo-card__media">
+                                <img src="<%= listing.image || '/images/cat-sugarcane.jpg' %>" alt="<%= listing.wastetype %>" class="photo-card__img">
+                                <span class="photo-card__qty"><%= listing.quantity %> kg</span>
+                            </div>
+                            <div class="photo-card__body">
+                                <div class="photo-card__head">
+                                    <h3 class="photo-card__title"><%= listing.wastetype %></h3>
+                                    <span class="price-tag">&#8377;<%= listing.price || 0 %>/kg</span>
+                                </div>
+                                <div class="listing-meta" style="margin: 0;">
+                                    <span><strong>Location:</strong> <%= listing.location %></span>
+                                    <span><strong>Farmer:</strong> <%= listing.farmerName %></span>
+                                </div>
+                                <a href="/farmers/<%= listing._id %>" class="card-cta" style="margin-top: auto;">View Listing</a>
+                            </div>
+                        </article>
+                    <% }) %>
+                </div>
+            </section>
+        <% } else if (!currentUser) { %>
+            <section class="section-block">
+                <div class="section-head">
+                    <h2>Latest Farmer Waste Lots</h2>
+                    <a href="/register">Register to view &rarr;</a>
+                </div>
+                <div class="dark-card" style="display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;">
+                    <div>
+                        <h3>Register or Sign In to View Live Listings</h3>
+                        <p class="card-muted">Farmer waste lots, pricing, locations, and direct contact details are only visible to registered WasteToWealth members.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <a href="/register" class="btn-dark-pill">Register</a>
+                        <a href="/login" class="btn-light-pill">Sign In</a>
+                    </div>
+                </div>
+            </section>
         <% } %>
 
-            <!-- ================= FEATURED REQUIREMENTS ================= -->
-            <% if (typeof recentRequirements !=='undefined' && recentRequirements.length> 0) { %>
-                <section class="section bg-light">
-                    <div class="container" style="max-width: 1200px; margin: 0 auto;">
-                        <h2 class="section-title">Latest Industry Requirements</h2>
-                        <div class="card-grid"
-                            style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
-                            <% recentRequirements.forEach(listing=> { %>
-                                <div class="card listing-card"
-                                    style="text-align: left; padding: 1.5rem; transition: transform 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                                    <div
-                                        style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
-                                        <span class="badge"
-                                            style="background-color: #e2e8f0; color: #4a5568; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem;">
-                                            <%= listing.industryType || 'Industry' %>
-                                        </span>
-                                        <% if(listing.offeredPrice) { %>
-                                            <span style="color: #27ae60; font-weight: bold;">₹<%= listing.offeredPrice
-                                                    %>/kg</span>
-                                            <% } %>
-                                    </div>
+        <section id="impact" class="section-block">
+            <div class="section-head">
+                <h2>Marketplace Overview</h2>
+            </div>
+            <div class="stats-grid stats-grid--two">
+                <div class="dark-card">
+                    <div class="stat-value"><%= typeof totalFarmers !== "undefined" ? totalFarmers : 0 %></div>
+                    <div class="stat-label">Active Farmer Waste Listings</div>
+                    <a href="<%= farmerBaseUrl %>" class="stat-link">Explore farmer listings &rarr;</a>
+                </div>
+                <div class="dark-card">
+                    <div class="stat-value"><%= typeof totalCompanies !== "undefined" ? totalCompanies : 0 %></div>
+                    <div class="stat-label">Company Sourcing Requirements</div>
+                    <a href="<%= companyBaseUrl %>" class="stat-link">View company needs &rarr;</a>
+                </div>
+            </div>
+        </section>
 
-                                    <h4 style="color: #2d3748; margin-bottom: 0.5rem;">
-                                        <%= listing.wastetypeRequired %>
-                                    </h4>
-                                    <p class="text-muted" style="margin-bottom: 1rem; color: #718096;">
-                                        <%= listing.companyName %>
-                                    </p>
+        <section class="section-block">
+            <div class="section-head">
+                <h2>How It Works</h2>
+                <a href="/register">Create account &rarr;</a>
+            </div>
+            <div class="cards-grid">
+                <div class="dark-card">
+                    <span class="step-num">STEP 01</span>
+                    <h3>Post Crop Residue</h3>
+                    <p class="card-muted">Farmers upload waste photos, quantity, and location in under a minute instead of burning stubble.</p>
+                </div>
+                <div class="dark-card">
+                    <span class="step-num">STEP 02</span>
+                    <h3>Set Fair Pricing</h3>
+                    <p class="card-muted">List clear per-kilogram pricing and total lot value so verified buyers can evaluate supply immediately.</p>
+                </div>
+                <div class="dark-card">
+                    <span class="step-num">STEP 03</span>
+                    <h3>Sell Directly to Companies</h3>
+                    <p class="card-muted">Industries browse nearby supply, send requests, and manage orders directly from the dashboard.</p>
+                </div>
+            </div>
+        </section>
 
-                                    <div style="margin-bottom: 1rem;">
-                                        <p style="margin: 0.25rem 0;"><strong>Quantity:</strong>
-                                            <%= listing.requiredQuantity %> kg
-                                        </p>
-                                        <p style="margin: 0.25rem 0;"><i class="fas fa-map-marker-alt"
-                                                style="color: #e53e3e; width: 20px;"></i>
-                                            <%= listing.location %>
-                                        </p>
-                                    </div>
+        <section class="section-block">
+            <div class="section-head">
+                <h2>Why WasteToWealth</h2>
+            </div>
+            <div class="cards-grid">
+                <div class="dark-card">
+                    <span class="pillar-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                        </svg>
+                    </span>
+                    <h3>Extra Income for Farmers</h3>
+                    <p class="card-muted">Sell crop residue and agricultural by-products directly instead of burning them.</p>
+                </div>
 
-                                    <a href="/companies/<%= listing._id %>" class="btn btn-primary btn-sm"
-                                        style="display:block; text-align:center; background-color: #27ae60; border: none; padding: 0.5rem;">View
-                                        Details</a>
-                                </div>
-                                <% }) %>
-                        </div>
-                        <div style="text-align: center; margin-top: 2rem;">
-                            <a href="/companies" class="btn btn-outline"
-                                style="border: 2px solid #27ae60; color: #27ae60;">View All Requirements</a>
-                        </div>
-                    </div>
-                </section>
-                <% } %>
+                <div class="dark-card">
+                    <span class="pillar-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                        </svg>
+                    </span>
+                    <h3>Low-Cost Raw Materials</h3>
+                    <p class="card-muted">Industries source recyclable biomass and organic inputs directly from local suppliers.</p>
+                </div>
 
-                    <!-- ================= ABOUT ================= -->
-                    <section class="section">
-                        <h2 class="section-title">Why WasteToWealth?</h2>
+                <div class="dark-card">
+                    <span class="pillar-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                        </svg>
+                    </span>
+                    <h3>Cleaner Environment</h3>
+                    <p class="card-muted">Reduce stubble burning, cut waste dumping, and support circular rural economies.</p>
+                </div>
+            </div>
+        </section>
+    </main>
 
-                        <div class="card-grid">
-                            <div class="card">
-                                <img src="https://images.unsplash.com/photo-1523741543316-beb7fc7023d8?w=800" alt="">
-                                <h3>Extra Income for Farmers</h3>
-                                <p>Farmers earn by selling crop residue instead of burning it.</p>
-                            </div>
-
-                            <div class="card">
-                                <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=800" alt="">
-                                <h3>Low-cost Raw Materials</h3>
-                                <p>Industries get recyclable materials directly from farmers.</p>
-                            </div>
-
-                            <div class="card">
-                                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800" alt="">
-                                <h3>Cleaner Environment</h3>
-                                <p>Reduced pollution and better waste management.</p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- ================= SUCCESS STORIES ================= -->
-                    <section class="section section-light">
-                        <h2 class="section-title">Success Stories</h2>
-
-                        <div class="card-grid">
-                            <div class="card testimonial">
-                                <img src="https://images.unsplash.com/photo-1521791055366-0d553872125f?w=800" alt="">
-                                <p>“WasteToWealth helped me earn monthly from crop waste.”</p>
-                                <h4>- Ramesh, Farmer</h4>
-                            </div>
-
-                            <div class="card testimonial">
-                                <img src="https://images.unsplash.com/photo-1581090700227-1e37b190418e?w=800" alt="">
-                                <p>“Raw material cost dropped by 40% for our industry.”</p>
-                                <h4>- GreenPlast Industries</h4>
-                            </div>
-
-                            <div class="card testimonial">
-                                <img src="https://images.unsplash.com/photo-1596495577886-d920f1fb7238?w=800" alt="">
-                                <p>“We converted agricultural waste into eco-friendly packaging.”</p>
-                                <h4>- Ananya, Startup Founder</h4>
-                            </div>
-
-                            <div class="card testimonial">
-                                <img src="https://images.unsplash.com/photo-1509099836639-18ba1795216d?w=800" alt="">
-                                <p>“Our village reduced waste dumping and created new jobs.”</p>
-                                <h4>- Suresh, Village Head</h4>
-                            </div>
-
-                        </div>
-                    </section>
-
-                    <!-- ================= EXPLORE ================= -->
-                    <section class="section">
-                        <h2 class="section-title">Explore Platform</h2>
-
-                        <div class="card-grid">
-                            <div class="card">
-                                <h3>Farmer Waste</h3>
-                                <p>Crop waste, plastic scrap & residue.</p>
-                                <a href="/farmer/listings" class="btn btn-primary">View</a>
-                            </div>
-
-                            <div class="card">
-                                <h3>Industry Requirements</h3>
-                                <p>Industries searching for recyclable materials.</p>
-                                <a href="/company/listings" class="btn btn-primary">View</a>
-                            </div>
-
-                            <% if (currentUser) { %>
-                                <div class="card highlight">
-                                    <h3>Create Listing</h3>
-                                    <p>Add waste or requirements instantly.</p>
-                                    <% if (currentUser && currentUser.constructor.modelName==="FarmerLogin" ) { %>
-                                        <a href="/farmers/new" class="btn btn-primary">Add Waste</a>
-                                        <% } else if (currentUser && currentUser.constructor.modelName==="CompanyLogin"
-                                            ) { %>
-                                            <a href="/companies/new" class="btn btn-primary">Add Requirement</a>
-                                            <% } else { %>
-                                                <a href="/login" class="btn btn-primary">Create</a>
-                                                <% } %>
-                                </div>
-                                <% } %>
-                        </div>
-                    </section>
-
-                    <!-- ================= FOOTER ================= -->
-                    <footer class="site-footer">
-                        <div class="footer-container">
-
-                            <div class="footer-section">
-                                <h3>About Us</h3>
-                                <p>
-                                    WasteToWealth transforms waste into valuable resources,
-                                    empowering communities through sustainability and income generation.
-                                </p>
-                            </div>
-
-                            <div class="footer-section">
-                                <h3>Quick Links</h3>
-                                <ul>
-                                    <li><a href="/">Home</a></li>
-                                    <li><a href="/farmer/listings">Farmer Listings</a></li>
-                                    <li><a href="/company/listings">Company Listings</a></li>
-                                </ul>
-                            </div>
-
-                            <div class="footer-section">
-                                <h3>Contact</h3>
-                                <p>Email: wastetowealth@gmail.com</p>
-                                <p>Location: India</p>
-                            </div>
-
-                            <div class="footer-section">
-                                <h3>Follow Us</h3>
-                                <div class="social-links">
-                                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                                    <a href="#"><i class="fab fa-x-twitter"></i></a>
-                                    <a href="#"><i class="fab fa-linkedin-in"></i></a>
-                                    <a href="https://www.instagram.com/waste_to_wealth_/"><i
-                                            class="fab fa-instagram"></i></a>
-                                </div>
-                            </div>
-
-                        </div>
-
-                        <div class="footer-bottom">
-                            <p>© 2026 WasteToWealth. All Rights Reserved.</p>
-                        </div>
-                    </footer>
-
+    <footer class="home-footer">
+        <div class="home-footer__inner">
+            <span>&copy; 2026 WasteToWealth &middot; wastetowealth@gmail.com</span>
+            <div class="home-footer__links">
+                <a href="/">Home</a>
+                <a href="<%= farmerBaseUrl %>">Farmer Listings</a>
+                <a href="<%= companyBaseUrl %>">Company Listings</a>
+            </div>
+        </div>
+    </footer>
 </body>
-
 </html>

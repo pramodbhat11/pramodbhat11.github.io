@@ -1,72 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Farmer Registration</title>
-    <link rel="stylesheet" href="/css/signup.css">
+    <title>Farmer Registration | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="stylesheet" href="/css/login.css">
 </head>
+<body class="auth-page">
+    <header class="auth-topbar">
+        <a href="/" class="auth-brand"><img src="/images/logo.jpg" alt="" class="auth-brand__logo"><span>WasteToWealth</span></a>
+        <nav class="auth-nav" aria-label="Primary navigation">
+            <a href="/" class="auth-nav__link">Home</a>
+            <a href="/farmer/listings" class="auth-nav__link">Farmer Listings</a>
+            <a href="/company/listings" class="auth-nav__link">Company Listings</a>
+            <a href="/farmer/login" class="auth-nav__pill">Sign In</a>
+        </nav>
+    </header>
 
-<body>
-    <div class="signup-container">
-        <h2>Farmer Registration</h2>
-
-        <% if (error) { %>
-            <div class="alert alert-error">
-                <%= error %>
+    <main class="auth-main">
+        <div class="auth-card">
+            <div class="auth-card__header">
+                <span class="auth-card__eyebrow">Farmer Registration</span>
+                <h2>Register as Farmer</h2>
+                <p class="auth-subtitle">Continue with Google to verify your account and turn crop residue into steady income.</p>
             </div>
-            <% } %>
-                <% if (success) { %>
-                    <div class="alert alert-success">
-                        <%= success %>
-                    </div>
-                    <% } %>
 
-                        <form action="/farmer/register" method="POST">
-                            <div class="form-group">
-                                <label for="name">Full Name</label>
-                                <input type="text" id="name" name="name" placeholder="Full Name" required>
-                            </div>
+            <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
 
+            <div class="role-summary-box">
+                <span class="role-summary-box__icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 20h10"/>
+                        <path d="M12 20v-8"/>
+                        <path d="M12 12c0-4.2 3-7 7-7 0 4.2-2.8 7-7 7Z"/>
+                        <path d="M12 14c-3.8 0-6.5-2.6-6.5-6.5 3.8 0 6.5 2.7 6.5 6.5Z"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="role-summary-box__title">Register as Farmer</div>
+                    <div class="role-summary-box__desc">List agricultural waste and connect with companies.</div>
+                </div>
+            </div>
 
+            <form class="oauth-form" action="/auth/google/farmer/register" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn-google-primary">
+                    <%- include("partials/google-icon") %>
+                    <span>Continue with Google</span>
+                </button>
+            </form>
 
-                            <div class="form-group">
-                                <label for="mobileNumber">Mobile Number</label>
-                                <input type="tel" id="mobileNumber" name="mobileNumber" placeholder="Mobile Number"
-                                    required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="email">Email Address</label>
-                                <input type="email" id="email" name="email" placeholder="Email Address" required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="password">Create Password</label>
-                                <input type="password" id="password" name="password" placeholder="Create Password"
-                                    required>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="confirmPassword">Confirm Password</label>
-                                <input type="password" id="confirmPassword" name="confirmPassword"
-                                    placeholder="Confirm Password" required>
-                            </div>
-
-                            <button type="submit">Register</button>
-                        </form>
-
-                        <div style="text-align: center; margin: 15px 0;">
-                            <p>Or</p>
-                            <a href="/auth/google/farmer/register" style="text-decoration: none;">
-                                <img src="/images/google_signin.png" alt="Sign up with Google"
-                                    style="height: 40px; cursor: pointer;">
-                            </a>
-                        </div>
-
-                        <p>Already have an account? <a href="/farmer/login">Login</a></p>
-    </div>
+            <p class="auth-note">After Google authentication, you will enter your farm location and phone number.</p>
+            <p class="auth-footer">Already registered? <a href="/farmer/login">Sign In</a></p>
+            <p class="auth-subfooter"><a href="/register?role=farmer">Switch account type</a></p>
+        </div>
+    </main>
 </body>
-
 </html>

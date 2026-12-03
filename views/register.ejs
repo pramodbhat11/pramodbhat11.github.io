@@ -3,92 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signup</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-
-        .signup-container {
-            background: #ffffff;
-            padding: 30px;
-            width: 360px;
-            border-radius: 10px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            text-align: center;
-        }
-
-        h2 {
-            margin-bottom: 10px;
-            color: #333;
-        }
-
-        .subtitle {
-            margin-bottom: 20px;
-            color: #666;
-            font-size: 15px;
-        }
-
-        .role-buttons {
-            display: flex;
-            justify-content: space-between;
-            gap: 15px;
-        }
-
-        .role-btn {
-            flex: 1;
-            padding: 14px;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: bold;
-            color: #fff;
-            transition: transform 0.2s, background 0.3s;
-        }
-
-        .role-btn:hover {
-            transform: translateY(-2px);
-        }
-
-        .farmer {
-            background: #2e7d32;
-        }
-
-        .farmer:hover {
-            background: #1b5e20;
-        }
-
-        .company {
-            background: #1565c0;
-        }
-
-        .company:hover {
-            background: #0d47a1;
-        }
-    </style>
+    <title>Register | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="stylesheet" href="/css/login.css">
 </head>
-<body>
+<body class="auth-page">
+    <header class="auth-topbar">
+        <a href="/" class="auth-brand"><img src="/images/logo.jpg" alt="" class="auth-brand__logo"><span>WasteToWealth</span></a>
+        <nav class="auth-nav" aria-label="Primary navigation">
+            <a href="/" class="auth-nav__link">Home</a>
+            <a href="/farmer/listings" class="auth-nav__link">Farmer Listings</a>
+            <a href="/company/listings" class="auth-nav__link">Company Listings</a>
+            <a href="<%= role === 'company' ? '/company/login' : '/login' %>" class="auth-nav__pill">Sign In</a>
+        </nav>
+    </header>
 
-    <div class="signup-container">
-        <h2>Create Account</h2>
-        <p class="subtitle">Sign up as</p>
+    <main class="auth-main">
+        <div class="auth-card">
+            <div class="auth-card__header">
+                <span class="auth-card__eyebrow">Register</span>
+                <h2>Create your account</h2>
+                <p class="auth-subtitle">Select your account type and continue with your verified Google account.</p>
+            </div>
 
-        <div class="role-buttons">
-            <a href="/farmer/register" class="role-btn farmer">
-                🌾 Farmer
-            </a>
+            <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
 
-            <a href="/company/register" class="role-btn company">
-                🏢 Company
-            </a>
+            <div class="role-tabs" role="tablist" aria-label="Account role">
+                <button type="button" class="role-tab <%= role !== 'company' ? 'is-active' : '' %>" data-role="farmer">Farmer</button>
+                <button type="button" class="role-tab <%= role === 'company' ? 'is-active' : '' %>" data-role="company">Company</button>
+            </div>
+
+            <div class="role-summary-box">
+                <span class="role-summary-box__icon" aria-hidden="true">
+                    <svg id="roleIconFarmer" <%= role === 'company' ? 'hidden' : '' %> width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 20h10"/>
+                        <path d="M12 20v-8"/>
+                        <path d="M12 12c0-4.2 3-7 7-7 0 4.2-2.8 7-7 7Z"/>
+                        <path d="M12 14c-3.8 0-6.5-2.6-6.5-6.5 3.8 0 6.5 2.7 6.5 6.5Z"/>
+                    </svg>
+                    <svg id="roleIconCompany" <%= role === 'company' ? '' : 'hidden' %> width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="16" height="18" x="4" y="3" rx="2"/>
+                        <path d="M9 21v-4h6v4"/>
+                        <path d="M8 7h.01"/><path d="M12 7h.01"/><path d="M16 7h.01"/>
+                        <path d="M8 11h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/>
+                    </svg>
+                </span>
+                <div>
+                    <div id="roleTitle" class="role-summary-box__title"><%= role === 'company' ? 'Register as Company' : 'Register as Farmer' %></div>
+                    <div id="roleDesc" class="role-summary-box__desc">
+                        <%= role === 'company'
+                            ? 'Discover agricultural waste and connect with farmers.'
+                            : 'List agricultural waste and connect with companies.' %>
+                    </div>
+                </div>
+            </div>
+
+            <form id="googleRegisterForm" class="oauth-form" action="<%= role === 'company' ? '/auth/google/company/register' : '/auth/google/farmer/register' %>" method="POST">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn-google-primary">
+                    <%- include("partials/google-icon") %>
+                    <span>Continue with Google</span>
+                </button>
+            </form>
+
+            <p class="auth-note">After Google verification, you will add your profile details to finish setup.</p>
+            <p class="auth-footer">Already have an account? <a id="loginLink" href="<%= role === 'company' ? '/company/login' : '/farmer/login' %>">Sign In</a></p>
         </div>
-    </div>
+    </main>
 
+    <script>
+        (function () {
+            const roleTabs = document.querySelectorAll(".role-tab");
+            const googleForm = document.getElementById("googleRegisterForm");
+            const loginLink = document.getElementById("loginLink");
+            const roleTitle = document.getElementById("roleTitle");
+            const roleDesc = document.getElementById("roleDesc");
+            const farmerIcon = document.getElementById("roleIconFarmer");
+            const companyIcon = document.getElementById("roleIconCompany");
+
+            function setRole(selectedRole) {
+                const isCompany = selectedRole === "company";
+                roleTabs.forEach((tab) => tab.classList.toggle("is-active", tab.dataset.role === selectedRole));
+                googleForm.action = isCompany ? "/auth/google/company/register" : "/auth/google/farmer/register";
+                loginLink.href = isCompany ? "/company/login" : "/farmer/login";
+                roleTitle.textContent = isCompany ? "Register as Company" : "Register as Farmer";
+                roleDesc.textContent = isCompany
+                    ? "Discover agricultural waste and connect with farmers."
+                    : "List agricultural waste and connect with companies.";
+                farmerIcon.hidden = isCompany;
+                companyIcon.hidden = !isCompany;
+            }
+
+            roleTabs.forEach((tab) => {
+                tab.addEventListener("click", () => setRole(tab.dataset.role));
+            });
+        })();
+    </script>
 </body>
 </html>

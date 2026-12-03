@@ -1,152 +1,106 @@
 <% layout('layouts/boilerplate') -%>
-    <style>
-        .profile-header {
-            background: linear-gradient(135deg, #2ecc71, #27ae60);
-            color: white;
-            padding: 2rem 0;
-            margin-bottom: 2rem;
-            border-radius: 0 0 20px 20px;
-        }
+<%
+    const profileName = profile.name || profile.companyName || profile.email || "User";
+    const profileLocation = profile.village
+        || (typeof profile.location === "string" ? profile.location : (profile.location && profile.location.district ? profile.location.district : ""))
+        || profile.address
+        || "Location N/A";
+    const isOwnProfile = Boolean(currentUser && currentUser._id.toString() === profile._id.toString());
+%>
 
-        .stat-box {
-            text-align: center;
-            padding: 1rem;
-            border-radius: 10px;
-            background: #f8f9fa;
-            transition: transform 0.2s;
-            cursor: pointer;
-        }
-
-        .stat-box:hover {
-            transform: translateY(-3px);
-            background: #e9ecef;
-        }
-
-        .stat-number {
-            font-size: 1.5rem;
-            font-weight: bold;
-            color: #2c3e50;
-        }
-
-        .stat-label {
-            color: #7f8c8d;
-            font-size: 0.9rem;
-        }
-    </style>
-    <!-- Assuming use of existing layouts, but fallback to direct generic structure if not available in project -->
-
-    <!-- Navbar (Simplified) -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-0">
-        <div class="container">
-            <a class="navbar-brand" href="/">WasteToWealth</a>
-            <div class="ms-auto">
-                <a href="/dashboard" class="btn btn-outline-light btn-sm">Dashboard</a>
-            </div>
-        </div>
-    </nav>
-
-    <div class="profile-header text-center">
-        <div class="container">
-            <% if ((profile.name && profile.name[0]) || (profile.companyName && profile.companyName[0])) { %>
-                <div class="display-1 fw-bold mb-3">
-                    <%= (profile.name || profile.companyName)[0].toUpperCase() %>
-                </div>
-                <% } %>
-                    <h1 class="fw-bold">
-                        <%= profile.name || profile.companyName %>
-                    </h1>
-                    <p class="lead">
-                        <%= userType==='FarmerLogin' ? 'Farmer' : 'Company' %> | <%= profile.village ||
-                                profile.location.district || 'Location N/A' %>
-                    </p>
-
-                    <div class="mt-4">
-                        <% if (!currentUser) { %>
-                            <a href="/login" class="btn btn-light px-4 rounded-pill">Login to Follow</a>
-                            <% } else if (currentUser._id.toString()===profile._id.toString()) { %>
-                                <button class="btn btn-secondary px-4 rounded-pill" disabled>It's You</button>
-                                <a href="/logout" class="btn btn-outline-light px-4 rounded-pill ms-2">Logout</a>
-                                <% } else { %>
-                                    <button id="followBtn"
-                                        class="btn <%= isFollowing ? 'btn-outline-light' : 'btn-light' %> px-4 rounded-pill fw-bold"
-                                        onclick="toggleFollow()">
-                                        <%= isFollowing ? 'Unfollow' : 'Follow' %>
-                                    </button>
-
-
-                                    <% } %>
-                    </div>
-        </div>
+<section class="profile-banner">
+    <div class="profile-avatar-lg">
+        <% if (profile.picture) { %>
+            <img src="<%= profile.picture %>" alt="<%= profileName %>">
+        <% } else { %>
+            <span><%= profileName.trim().charAt(0).toUpperCase() %></span>
+        <% } %>
     </div>
 
-    <div class="container mb-5">
-        <!-- Stats Row -->
-        <div class="row justify-content-center mb-5">
-            <div class="col-4 col-md-3">
-                <div class="stat-box" onclick="location.href='/profile/<%= profile._id %>/followers'">
-                    <div class="stat-number" id="followersCount">
-                        <%= followersCount %>
-                    </div>
-                    <div class="stat-label">Followers</div>
-                </div>
-            </div>
-            <div class="col-4 col-md-3">
-                <div class="stat-box" onclick="location.href='/profile/<%= profile._id %>/following'">
-                    <div class="stat-number">
-                        <%= followingCount %>
-                    </div>
-                    <div class="stat-label">Following</div>
-                </div>
-            </div>
-            <div class="col-4 col-md-3">
-                <div class="stat-box">
-                    <div class="stat-number">
-                        <%= listings.length %>
-                    </div>
-                    <div class="stat-label">Listings</div>
-                </div>
-            </div>
-        </div>
-
-
+    <div>
+        <div class="portal-hero__eyebrow"><%= userType === "FarmerLogin" ? "Verified Farmer" : "Verified Company" %></div>
+        <h1 class="portal-hero__title"><%= profileName %></h1>
+        <p class="portal-hero__sub"><%= profileLocation %></p>
     </div>
 
-    <script>
-        async function toggleFollow() {
-            const isFollowing = document.getElementById('followBtn').innerText === 'Unfollow';
-            const endpoint = isFollowing ? '/unfollow/<%= profile._id %>' : '/follow/<%= profile._id %>';
+    <div class="portal-hero__actions">
+        <% if (!currentUser) { %>
+            <a href="/login" class="portal-btn portal-btn--white">Sign In to Follow</a>
+        <% } else if (isOwnProfile) { %>
+            <a href="/dashboard" class="portal-btn portal-btn--primary">Open Dashboard</a>
+            <form action="/auth/logout" method="POST" style="display: inline;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="portal-btn portal-btn--outline">Sign Out</button>
+            </form>
+        <% } else { %>
+            <button
+                type="button"
+                id="followBtn"
+                class="portal-btn <%= isFollowing ? 'portal-btn--outline' : 'portal-btn--white' %>"
+                onclick="toggleFollow()"
+            >
+                <%= isFollowing ? "Unfollow" : "Follow" %>
+            </button>
+        <% } %>
+    </div>
+</section>
 
-            try {
-                const response = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ targetModel: '<%= userType %>' })
-                });
-                const data = await response.json();
+<section class="profile-stats-grid" aria-label="Profile statistics">
+    <a href="/profile/<%= profile._id %>/followers" class="profile-stat-card profile-stat-card--clickable">
+        <div class="profile-stat-card__num" id="followersCount"><%= followersCount %></div>
+        <div class="profile-stat-card__lbl">Followers</div>
+    </a>
 
-                if (data.success) {
-                    // Update UI
-                    const btn = document.getElementById('followBtn');
-                    const countEl = document.getElementById('followersCount');
-                    let count = parseInt(countEl.innerText);
+    <a href="/profile/<%= profile._id %>/following" class="profile-stat-card profile-stat-card--clickable">
+        <div class="profile-stat-card__num"><%= followingCount %></div>
+        <div class="profile-stat-card__lbl">Following</div>
+    </a>
 
-                    if (isFollowing) {
-                        btn.innerText = 'Follow';
-                        btn.classList.remove('btn-outline-light');
-                        btn.classList.add('btn-light');
-                        countEl.innerText = count - 1;
-                    } else {
-                        btn.innerText = 'Unfollow';
-                        btn.classList.remove('btn-light');
-                        btn.classList.add('btn-outline-light');
-                        countEl.innerText = count + 1;
-                    }
+    <div class="profile-stat-card">
+        <div class="profile-stat-card__num"><%= listings.length %></div>
+        <div class="profile-stat-card__lbl">Active Listings</div>
+    </div>
+</section>
+
+<script>
+    async function toggleFollow() {
+        const btn = document.getElementById("followBtn");
+        if (!btn) return;
+        const isFollowing = btn.innerText.trim() === "Unfollow";
+        const endpoint = isFollowing ? "/unfollow/<%= profile._id %>" : "/follow/<%= profile._id %>";
+
+        try {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": "<%= csrfToken %>"
+                },
+                body: JSON.stringify({ targetModel: "<%= userType %>" })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                const countEl = document.getElementById("followersCount");
+                const count = parseInt(countEl.innerText, 10) || 0;
+
+                if (isFollowing) {
+                    btn.innerText = "Follow";
+                    btn.classList.remove("portal-btn--outline");
+                    btn.classList.add("portal-btn--white");
+                    countEl.innerText = Math.max(0, count - 1);
                 } else {
-                    alert('Error: ' + data.error);
+                    btn.innerText = "Unfollow";
+                    btn.classList.remove("portal-btn--white");
+                    btn.classList.add("portal-btn--outline");
+                    countEl.innerText = count + 1;
                 }
-            } catch (e) {
-                console.error(e);
-                alert('Action failed');
+            } else {
+                alert("Error: " + (data.error || "Unable to update follow status"));
             }
+        } catch (e) {
+            console.error(e);
+            alert("Action failed");
         }
-    </script>
+    }
+</script>

@@ -1,0 +1,302 @@
+<%
+    const navPage = typeof activePage === "string" ? activePage : "";
+    const navIsCompany = Boolean(currentUser && currentUser.constructor && currentUser.constructor.modelName === "CompanyLogin");
+    const navDisplayName = currentUser ? (currentUser.companyName || currentUser.name || currentUser.email) : "";
+    const navAvatarInitial = navDisplayName ? navDisplayName.trim().charAt(0).toUpperCase() : "W";
+    const navFarmerUrl = currentUser ? "/farmers" : "/farmer/listings";
+    const navCompanyUrl = currentUser ? "/companies" : "/company/listings";
+    const navCategoriesUrl = navPage === "home" ? "#categories" : "/#categories";
+%>
+<header class="home-header">
+    <div class="home-header__inner">
+        <a href="/" class="brand">
+            <img src="/images/logo.jpg" alt="WasteToWealth logo" class="brand__logo">
+            <span>WasteToWealth</span>
+        </a>
+
+        <nav class="nav-pills" aria-label="Main navigation">
+            <a href="/" class="nav-pill <%= navPage === 'home' ? 'is-active' : '' %>" data-nav-item="home">Home</a>
+            <a href="<%= navFarmerUrl %>" class="nav-pill <%= navPage === 'farmers' ? 'is-active' : '' %>" data-nav-item="farmers">Farmer Listings</a>
+            <a href="<%= navCompanyUrl %>" class="nav-pill <%= navPage === 'companies' ? 'is-active' : '' %>" data-nav-item="companies">Company Listings</a>
+            <a href="<%= navCategoriesUrl %>" class="nav-pill <%= navPage === 'categories' ? 'is-active' : '' %>" data-nav-item="categories">Categories</a>
+            <% if (currentUser) { %>
+                <a href="/dashboard" class="nav-pill <%= navPage === 'dashboard' ? 'is-active' : '' %>" data-nav-item="dashboard">Dashboard</a>
+            <% } %>
+        </nav>
+
+        <div class="header-actions">
+            <% if (!currentUser) { %>
+                <a href="/login" class="header-signin">Sign In</a>
+
+                <div class="register-menu">
+                    <button
+                        type="button"
+                        id="registerMenuBtn"
+                        class="header-register"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="registerDropdown"
+                    >
+                        <span>REGISTER</span>
+                        <svg class="header-register__chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"/>
+                        </svg>
+                    </button>
+
+                    <div id="registerDropdown" class="register-dropdown" role="region" aria-label="Registration options" hidden>
+                        <div class="register-dropdown__head">
+                            <span class="register-dropdown__eyebrow">Google OAuth Registration</span>
+                            <p class="register-dropdown__sub">Choose your account type to continue</p>
+                        </div>
+
+                        <div class="register-option-card">
+                            <div class="register-option-card__top">
+                                <span class="register-option__icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M7 20h10"/>
+                                        <path d="M12 20v-8"/>
+                                        <path d="M12 12c0-4.2 3-7 7-7 0 4.2-2.8 7-7 7Z"/>
+                                        <path d="M12 14c-3.8 0-6.5-2.6-6.5-6.5 3.8 0 6.5 2.7 6.5 6.5Z"/>
+                                    </svg>
+                                </span>
+                                <div class="register-option__body">
+                                    <span class="register-option__title">Register as Farmer</span>
+                                    <span class="register-option__desc">List agricultural waste and connect with companies.</span>
+                                </div>
+                            </div>
+                            <form action="/auth/google/farmer/register" method="POST" class="register-google-form">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="register-google-btn">
+                                    <%- include("google-icon") %>
+                                    <span>Continue with Google</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="register-option-card">
+                            <div class="register-option-card__top">
+                                <span class="register-option__icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect width="16" height="18" x="4" y="3" rx="2"/>
+                                        <path d="M9 21v-4h6v4"/>
+                                        <path d="M8 7h.01"/>
+                                        <path d="M12 7h.01"/>
+                                        <path d="M16 7h.01"/>
+                                        <path d="M8 11h.01"/>
+                                        <path d="M12 11h.01"/>
+                                        <path d="M16 11h.01"/>
+                                    </svg>
+                                </span>
+                                <div class="register-option__body">
+                                    <span class="register-option__title">Register as Company</span>
+                                    <span class="register-option__desc">Discover agricultural waste and connect with farmers.</span>
+                                </div>
+                            </div>
+                            <form action="/auth/google/company/register" method="POST" class="register-google-form">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="register-google-btn">
+                                    <%- include("google-icon") %>
+                                    <span>Continue with Google</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            <% } else { %>
+                <button type="button" id="profileMenuBtn" class="avatar-btn" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" title="Account menu">
+                    <% if (currentUser.picture) { %>
+                        <img src="<%= currentUser.picture %>" alt="<%= navDisplayName %>">
+                    <% } else { %>
+                        <span><%= navAvatarInitial %></span>
+                    <% } %>
+                </button>
+
+                <div id="profileDropdown" class="profile-dropdown" hidden>
+                    <div class="profile-dropdown__head">
+                        <div class="profile-dropdown__name"><%= navDisplayName %></div>
+                        <div class="profile-dropdown__role"><%= navIsCompany ? "Company" : "Farmer" %></div>
+                    </div>
+
+                    <div class="profile-dropdown__list">
+                        <a href="/profile" class="profile-dropdown__item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                                <circle cx="12" cy="7" r="4"/>
+                            </svg>
+                            <span>Profile</span>
+                        </a>
+                        <a href="/dashboard" class="profile-dropdown__item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect width="7" height="9" x="3" y="3" rx="1"/>
+                                <rect width="7" height="5" x="14" y="3" rx="1"/>
+                                <rect width="7" height="9" x="14" y="12" rx="1"/>
+                                <rect width="7" height="5" x="3" y="16" rx="1"/>
+                            </svg>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="<%= navIsCompany ? '/companies/new' : '/farmers/new' %>" class="profile-dropdown__item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <path d="M8 12h8"/>
+                                <path d="M12 8v8"/>
+                            </svg>
+                            <span><%= navIsCompany ? "Post Requirement" : "Add Waste Listing" %></span>
+                        </a>
+                        <a href="/crop-info" class="profile-dropdown__item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                            </svg>
+                            <span>Crop AI Hub</span>
+                        </a>
+                    </div>
+
+                    <div class="profile-dropdown__foot">
+                        <form action="/auth/logout" method="POST">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="signout-btn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                                <span>Sign Out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            <% } %>
+
+            <button
+                type="button"
+                id="mobileNavBtn"
+                class="mobile-menu-btn"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+                aria-controls="mobileNavDrawer"
+            >
+                <svg class="mobile-menu-btn__open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7"/>
+                    <line x1="4" y1="12" x2="20" y2="12"/>
+                    <line x1="4" y1="17" x2="20" y2="17"/>
+                </svg>
+                <svg class="mobile-menu-btn__close" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <nav id="mobileNavDrawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+        <a href="/" class="mobile-nav-link <%= navPage === 'home' ? 'is-active' : '' %>" data-nav-item="home">Home</a>
+        <a href="<%= navFarmerUrl %>" class="mobile-nav-link <%= navPage === 'farmers' ? 'is-active' : '' %>" data-nav-item="farmers">Farmer Listings</a>
+        <a href="<%= navCompanyUrl %>" class="mobile-nav-link <%= navPage === 'companies' ? 'is-active' : '' %>" data-nav-item="companies">Company Listings</a>
+        <a href="<%= navCategoriesUrl %>" class="mobile-nav-link <%= navPage === 'categories' ? 'is-active' : '' %>" data-nav-item="categories">Categories</a>
+        <% if (currentUser) { %>
+            <a href="/dashboard" class="mobile-nav-link <%= navPage === 'dashboard' ? 'is-active' : '' %>" data-nav-item="dashboard">Dashboard</a>
+        <% } %>
+    </nav>
+</header>
+
+<script>
+    (function () {
+        const registerBtn = document.getElementById("registerMenuBtn");
+        const registerMenu = document.getElementById("registerDropdown");
+        const profileBtn = document.getElementById("profileMenuBtn");
+        const profileMenu = document.getElementById("profileDropdown");
+        const mobileBtn = document.getElementById("mobileNavBtn");
+        const mobileDrawer = document.getElementById("mobileNavDrawer");
+
+        function setMenuOpen(btn, panel, open) {
+            if (!btn || !panel) return;
+            panel.hidden = !open;
+            btn.setAttribute("aria-expanded", String(open));
+        }
+
+        function closeAll(exceptPanel) {
+            if (registerMenu && registerMenu !== exceptPanel) {
+                setMenuOpen(registerBtn, registerMenu, false);
+            }
+            if (profileMenu && profileMenu !== exceptPanel) {
+                setMenuOpen(profileBtn, profileMenu, false);
+            }
+            if (mobileDrawer && mobileDrawer !== exceptPanel) {
+                setMenuOpen(mobileBtn, mobileDrawer, false);
+            }
+        }
+
+        if (registerBtn && registerMenu) {
+            registerBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const nextOpen = registerMenu.hidden;
+                closeAll(registerMenu);
+                setMenuOpen(registerBtn, registerMenu, nextOpen);
+            });
+        }
+
+        if (profileBtn && profileMenu) {
+            profileBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const nextOpen = profileMenu.hidden;
+                closeAll(profileMenu);
+                setMenuOpen(profileBtn, profileMenu, nextOpen);
+            });
+        }
+
+        if (mobileBtn && mobileDrawer) {
+            mobileBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const nextOpen = mobileDrawer.hidden;
+                closeAll(mobileDrawer);
+                setMenuOpen(mobileBtn, mobileDrawer, nextOpen);
+            });
+
+            mobileDrawer.querySelectorAll("a").forEach((link) => {
+                link.addEventListener("click", () => {
+                    setMenuOpen(mobileBtn, mobileDrawer, false);
+                });
+            });
+        }
+
+        document.addEventListener("click", (e) => {
+            if (registerMenu && !registerMenu.hidden && !registerMenu.contains(e.target) && !registerBtn.contains(e.target)) {
+                setMenuOpen(registerBtn, registerMenu, false);
+            }
+            if (profileMenu && !profileMenu.hidden && !profileMenu.contains(e.target) && !profileBtn.contains(e.target)) {
+                setMenuOpen(profileBtn, profileMenu, false);
+            }
+            if (mobileDrawer && !mobileDrawer.hidden && !mobileDrawer.contains(e.target) && !mobileBtn.contains(e.target)) {
+                setMenuOpen(mobileBtn, mobileDrawer, false);
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Escape") return;
+            if (registerMenu && !registerMenu.hidden) {
+                setMenuOpen(registerBtn, registerMenu, false);
+                registerBtn.focus();
+            }
+            if (profileMenu && !profileMenu.hidden) {
+                setMenuOpen(profileBtn, profileMenu, false);
+                profileBtn.focus();
+            }
+            if (mobileDrawer && !mobileDrawer.hidden) {
+                setMenuOpen(mobileBtn, mobileDrawer, false);
+                mobileBtn.focus();
+            }
+        });
+
+        // Highlight Categories pill when clicking #categories on the homepage
+        if (window.location.pathname === "/") {
+            const categoryLinks = document.querySelectorAll('[data-nav-item="categories"]');
+            const homeLinks = document.querySelectorAll('[data-nav-item="home"]');
+            categoryLinks.forEach((link) => {
+                link.addEventListener("click", () => {
+                    homeLinks.forEach((h) => h.classList.remove("is-active"));
+                    categoryLinks.forEach((c) => c.classList.add("is-active"));
+                });
+            });
+        }
+    })();
+</script>

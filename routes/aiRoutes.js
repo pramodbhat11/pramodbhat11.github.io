@@ -1,6 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const aiService = require("../utils/ai");
+const { requireCsrf } = require("../middleware/csrf");
+const { saveSessionAndRedirect } = require("../utils/authUser");
 
 // Render Form
 router.get("/crop-info", (req, res) => {
@@ -12,29 +14,26 @@ router.get("/crop-info", (req, res) => {
 });
 
 // Handle Query
-router.post("/crop-info", async (req, res) => {
+router.post("/crop-info", requireCsrf, async (req, res) => {
     try {
-        const { cropName } = req.body;
+        const rawCrop = typeof req.body.cropName === "string" ? req.body.cropName.trim() : "";
+        const cropName = rawCrop.slice(0, 80);
         if (!cropName) {
-            req.flash("error", "Please enter a crop name");
-            return res.redirect("/crop-info");
+            req.flash("error", "Please enter a valid crop name.");
+            return saveSessionAndRedirect(req, res, "/crop-info");
         }
 
         const aiResult = await aiService.getCropDetails(cropName);
 
-        // Convert Markdown to HTML logic could be here, or just render MD in frontend if using a library.
-        // For simplicity, we'll pass the raw markdown text and handle it in EJS or just display it cleanly.
-
         res.render("crop-info", {
             currentUser: req.user,
             result: aiResult,
-            cropName: cropName
+            cropName
         });
-
     } catch (error) {
-        console.error("AI Route Error:", error);
-        req.flash("error", "Could not fetch details. Try again later.");
-        res.redirect("/crop-info");
+        console.error("AI Route Error:", error.message);
+        req.flash("error", "Unable to fetch crop insights right now. Please try again later.");
+        return saveSessionAndRedirect(req, res, "/crop-info");
     }
 });
 

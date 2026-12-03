@@ -1,11 +1,9 @@
-require("dotenv").config();
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 let model;
 
 if (!process.env.GEMINI_API_KEY) {
-    console.error("GEMINI_API_KEY missing in environment variables");
-    // We catch this later or let it crash if critical, but for now log it.
+    console.warn("WARNING: GEMINI_API_KEY missing in environment variables. Crop AI Hub will be unavailable.");
 } else {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
@@ -14,11 +12,12 @@ if (!process.env.GEMINI_API_KEY) {
 module.exports = {
     getCropDetails: async (cropName) => {
         if (!model) {
-            throw new Error("Gemini AI model is not initialized. Check GEMINI_API_KEY.");
+            throw new Error("Gemini AI service is not configured.");
         }
 
+        const safeCrop = String(cropName || "").replace(/[\r\n<>`]/g, " ").trim().slice(0, 80);
         const prompt = `
-Generate a clear and practical agricultural report for the crop: "${cropName}".
+Generate a clear and practical agricultural and crop-residue reuse report for the crop: "${safeCrop}".
 
 ## 1. Ideal Growing Conditions
 - Soil
@@ -35,9 +34,10 @@ Generate a clear and practical agricultural report for the crop: "${cropName}".
 - Organic control
 - Chemical control
 
-## 4. Market Insights
+## 4. Market & Residue Reuse Insights
 - Demand
 - Price trend
+- Potential agricultural waste uses
 
 ## 5. Harvesting Tips
 `;
@@ -47,8 +47,8 @@ Generate a clear and practical agricultural report for the crop: "${cropName}".
             const response = await result.response;
             return response.text();
         } catch (err) {
-            console.error("FULL GEMINI ERROR:", err);
-            throw err;
+            console.error("Gemini API error:", err && err.message ? err.message : "Unknown error");
+            throw new Error("Crop AI generation failed.");
         }
     }
 };

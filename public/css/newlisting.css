@@ -1,124 +1,311 @@
-body {
-    font-family: Arial, sans-serif;
-    background: #eef2f3;
+/* ================= CREATE / FORM PAGES ================= */
+.create-main {
+    flex: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+    display: grid;
+    gap: 24px;
+}
+
+.create-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+}
+
+.form-panel {
+    background: #0d291c;
+    border: 1px solid rgba(167, 243, 208, 0.18);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.44);
+}
+
+.form-panel__head {
+    background:
+        radial-gradient(circle at 90% 18%, rgba(74, 222, 128, 0.18), transparent 48%),
+        linear-gradient(135deg, #103826 0%, #0b261a 62%, #071911 100%);
+    border-bottom: 1px solid rgba(167, 243, 208, 0.15);
+    padding: 26px 30px;
+}
+
+.form-panel__eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #86efac;
+    margin-bottom: 8px;
+}
+
+.form-panel__title {
     margin: 0;
-    padding: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(1.55rem, 2.8vw, 2.05rem);
+    font-weight: 400;
+    color: #ffffff;
+    line-height: 1.18;
 }
 
-/* Alert messages - Override Bootstrap styles if needed */
-.alert {
-    padding: 12px 15px;
-    margin-bottom: 15px;
-    border-radius: 6px;
-    font-weight: bold;
+.form-panel__sub {
+    margin: 8px 0 0;
+    font-size: 0.92rem;
+    color: #b7d7c5;
 }
 
-.alert-danger {
-    background: #fee;
-    color: #c33;
-    border: 1px solid #fcc;
+.form-panel__body {
+    padding: 26px 30px 30px;
+    display: grid;
+    gap: 20px;
 }
 
-.alert-success {
-    background: #efe;
-    color: #363;
-    border: 1px solid #cfc;
+.create-form {
+    display: grid;
+    gap: 18px;
 }
 
-/* Override Bootstrap primary button if needed */
-.btn-primary {
-    background-color: #0a5cf5 !important;
-    border-color: #0a5cf5 !important;
+.field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
 }
 
-.btn-primary:hover {
-    background-color: #0846c3 !important;
-    border-color: #0846c3 !important;
+.field-group {
+    display: grid;
+    gap: 8px;
 }
 
-/* Override Bootstrap light button if needed */
-.btn-light {
-    background-color: white !important;
-    color: #0a5cf5 !important;
-}
-
-.btn-light:hover {
-    background-color: #e3e3e3 !important;
-}
-
-/* Card shadow override if needed */
-.card {
-    box-shadow: 0px 4px 12px rgba(0,0,0,0.15) !important;
-}
-
-/* Navbar */
-.navbar {
+.field-label-row {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: #0a5cf5;
-    padding: 15px 25px;
-    color: white;
+    justify-content: space-between;
+    gap: 8px;
 }
 
-.navbar .btn {
-    background: white;
-    color: #0a5cf5;
-    padding: 8px 14px;
-    border-radius: 6px;
-    text-decoration: none;
-    font-weight: bold;
+.field-group label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a9cbb7;
 }
 
-.navbar .btn:hover {
-    background: #e3e3e3;
+.field-hint {
+    font-size: 0.76rem;
+    color: #7ea791;
 }
 
-/* Form Container */
-.form-container {
-    max-width: 500px;
-    margin: 40px auto;
-    background: white;
-    padding: 30px;
+.field-group input,
+.field-group textarea {
+    width: 100%;
+    padding: 12px 14px;
     border-radius: 12px;
-    box-shadow: 0px 4px 12px rgba(0,0,0,0.15);
+    border: 1px solid rgba(167, 243, 208, 0.18);
+    background: rgba(6, 22, 14, 0.72);
+    color: #f3faf5;
+    font-family: inherit;
+    font-size: 0.94rem;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
-.form-container h1 {
-    text-align: center;
-    color: #0a5cf5;
-    margin-bottom: 25px;
+.field-group input::placeholder,
+.field-group textarea::placeholder {
+    color: #6d927f;
 }
 
-/* Form Fields */
-form label {
-    display: block;
-    margin: 10px 0 5px 0;
-    font-weight: bold;
+.field-group input:focus,
+.field-group textarea:focus {
+    outline: none;
+    background: rgba(6, 22, 14, 0.95);
+    border-color: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.16);
 }
 
-form input {
-    width: 100%;
-    padding: 10px;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    margin-bottom: 15px;
-    font-size: 14px;
+.field-group input[readonly] {
+    opacity: 0.78;
+    cursor: default;
 }
 
-/* Submit Button */
-.submit-btn {
-    width: 100%;
-    padding: 12px;
-    background: #0a5cf5;
-    color: white;
-    font-weight: bold;
-    border: none;
-    border-radius: 8px;
+.field-group textarea {
+    resize: vertical;
+    min-height: 104px;
+}
+
+/* ================= PRESET CHIPS ================= */
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.preset-chip {
+    border: 1px solid rgba(167, 243, 208, 0.2);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cde7d8;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: 0.3s;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.submit-btn:hover {
-    background: #0846c3;
+.preset-chip:hover {
+    background: rgba(74, 222, 128, 0.14);
+    border-color: rgba(74, 222, 128, 0.45);
+    color: #ffffff;
+}
+
+.preset-chip.is-selected {
+    background: #4ade80;
+    border-color: #4ade80;
+    color: #052e16;
+}
+
+/* ================= UPLOAD DROPZONE ================= */
+.upload-box {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 20px 16px;
+    border-radius: 14px;
+    border: 1px dashed rgba(74, 222, 128, 0.36);
+    background: rgba(6, 22, 14, 0.62);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.upload-box:hover {
+    border-color: #4ade80;
+    background: rgba(74, 222, 128, 0.08);
+}
+
+.upload-box input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.upload-box__title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #ecfdf5;
+}
+
+.upload-box__sub {
+    font-size: 0.76rem;
+    color: #8ab89f;
+}
+
+/* ================= SUBMIT BUTTON ================= */
+.submit-pill {
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 22px;
+    background: #4ade80;
+    color: #052e16;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(74, 222, 128, 0.22);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.submit-pill:hover:not(:disabled) {
+    background: #6ee7b7;
+    transform: translateY(-1px);
+}
+
+.submit-pill:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ================= LIVE PREVIEW SIDEBAR ================= */
+.preview-aside {
+    position: sticky;
+    top: 88px;
+    display: grid;
+    gap: 16px;
+}
+
+.preview-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #8ab89f;
+}
+
+.budget-summary {
+    background: #0d291c;
+    border: 1px solid rgba(167, 243, 208, 0.16);
+    border-radius: 18px;
+    padding: 18px 20px;
+    display: grid;
+    gap: 10px;
+}
+
+.budget-summary__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.86rem;
+    color: #a9cbb7;
+}
+
+.budget-summary__val {
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.budget-summary__val--green {
+    font-size: 1.15rem;
+    color: #4ade80;
+}
+
+.preview-desc {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #a9cbb7;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+@media (max-width: 900px) {
+    .create-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .preview-aside {
+        position: static;
+    }
+}
+
+@media (max-width: 640px) {
+    .create-main {
+        padding: 22px 16px 48px;
+    }
+
+    .form-panel__head,
+    .form-panel__body {
+        padding: 22px 20px;
+    }
+
+    .field-row {
+        grid-template-columns: 1fr;
+    }
 }

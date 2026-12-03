@@ -1,88 +1,146 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create New Farmer Listing</title>
-  <link rel="stylesheet" href="/css/newlisting.css">
-  <!-- Bootstrap CSS -->
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Waste Listing | WasteToWealth</title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="stylesheet" href="/css/home.css">
+    <link rel="stylesheet" href="/css/listings.css">
+    <link rel="stylesheet" href="/css/show.css">
+    <link rel="stylesheet" href="/css/newlisting.css">
 </head>
+<body class="home-page">
+    <%- include("partials/navbar", { activePage: "farmers", currentUser, csrfToken }) %>
 
-<body>
-
-  <header class="navbar bg-primary text-white py-2">
-    <div class="container-fluid d-flex justify-content-between align-items-center">
-      <h2 class="logo mb-0">🌱 WasteToWealth</h2>
-      <div class="nav-buttons">
-        <a href="/farmers" class="btn btn-light"><i class="fas fa-arrow-left"></i> Back to Listings</a>
-      </div>
-    </div>
-  </header>
-
-  <div class="container mt-4">
-    <div class="row justify-content-center">
-      <div class="col-md-6 col-lg-5">
-        <div class="card shadow">
-          <div class="card-body p-4">
-            <h1 class="card-title text-center mb-4">Create New Farmer Listing</h1>
-
-            <% if (error) { %>
-              <div class="alert alert-danger">
-                <%= error %>
-              </div>
-              <% } %>
-                <% if (success) { %>
-                  <div class="alert alert-success">
-                    <%= success %>
-                  </div>
-                  <% } %>
-
-                    <form action="/farmers" method="POST" enctype="multipart/form-data">
-
-
-
-                      <div class="mb-3">
-                        <label for="wastetype" class="form-label">Waste Type</label>
-                        <input type="text" class="form-control" id="wastetype" name="wastetype" required>
-                      </div>
-
-                      <div class="mb-3">
-                        <label for="quantity" class="form-label">Quantity (kg)</label>
-                        <input type="number" class="form-control" id="quantity" name="quantity" required>
-                      </div>
-
-                      <div class="mb-3">
-                        <label for="price" class="form-label">Price per kg (₹)</label>
-                        <input type="number" class="form-control" id="price" name="price" required>
-                      </div>
-
-                      <div class="mb-3">
-                        <label for="location" class="form-label">Location</label>
-                        <input type="text" class="form-control" id="location" name="location" required>
-                      </div>
-
-
-
-
-
-                      <div class="mb-3">
-                        <label for="image" class="form-label">Upload Image</label>
-                        <input type="file" class="form-control" id="image" name="image" accept="image/*" required>
-                      </div>
-
-                      <button type="submit" class="btn btn-primary w-100 py-2">Create Listing</button>
-                    </form>
-          </div>
+    <main class="create-main">
+        <div class="detail-breadcrumb">
+            <a href="/farmers" class="back-pill">
+                <span aria-hidden="true">&larr;</span>
+                <span>Back to Farmer Listings</span>
+            </a>
         </div>
-      </div>
-    </div>
-  </div>
 
-  <!-- Bootstrap JS -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <% if (typeof error !== "undefined" && error && error.length > 0) { %>
+            <div class="flash-banner flash-banner--error" role="alert">
+                <span><%= error %></span>
+                <button type="button" class="flash-banner__close" aria-label="Dismiss alert" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+        <% } %>
+
+        <% if (typeof success !== "undefined" && success && success.length > 0) { %>
+            <div class="flash-banner flash-banner--success" role="status">
+                <span><%= success %></span>
+                <button type="button" class="flash-banner__close" aria-label="Dismiss message" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+        <% } %>
+
+        <div class="create-layout">
+            <section class="form-panel">
+                <div class="form-panel__head">
+                    <div class="form-panel__eyebrow">Farmer Supply</div>
+                    <h1 class="form-panel__title">Create New Farmer Listing</h1>
+                    <p class="form-panel__sub">List your agricultural residue with clear pricing and a photo so verified companies can reach out fast.</p>
+                </div>
+
+                <div class="form-panel__body">
+                    <form id="farmerListingForm" class="create-form" action="/farmers" method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="_submissionToken" value="<%= typeof submissionToken !== 'undefined' ? submissionToken : '' %>">
+
+                        <div class="field-group">
+                            <div class="field-label-row">
+                                <label for="wastetype">Waste Type</label>
+                                <span class="field-hint">Tap a preset or enter custom</span>
+                            </div>
+                            <input type="text" id="wastetype" name="wastetype" placeholder="e.g. Sugarcane Bagasse, Rice Husk" required>
+                            <div class="chip-row" aria-label="Waste type presets">
+                                <button type="button" class="preset-chip" data-waste-preset="Sugarcane Bagasse">Sugarcane Bagasse</button>
+                                <button type="button" class="preset-chip" data-waste-preset="Rice Husk">Rice Husk</button>
+                                <button type="button" class="preset-chip" data-waste-preset="Wheat Straw">Wheat Straw</button>
+                                <button type="button" class="preset-chip" data-waste-preset="Coconut Shells">Coconut Shells</button>
+                                <button type="button" class="preset-chip" data-waste-preset="Corn Cobs">Corn Cobs</button>
+                            </div>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field-group">
+                                <label for="quantity">Quantity (kg)</label>
+                                <input type="number" id="quantity" name="quantity" min="1" step="1" placeholder="e.g. 250" required>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="price">Price per kg (&#8377;)</label>
+                                <input type="number" id="price" name="price" min="1" step="0.5" placeholder="e.g. 12" required>
+                            </div>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="location">Farm / Pickup Location</label>
+                            <input type="text" id="location" name="location" placeholder="Village, Taluk, District" required>
+                        </div>
+
+                        <div class="field-group">
+                            <label for="image">Upload Waste Photo</label>
+                            <div class="upload-box">
+                                <input type="file" id="image" name="image" accept="image/*" required>
+                                <span id="uploadTitle" class="upload-box__title">Click or drop a clear photo of your crop waste</span>
+                                <span class="upload-box__sub">JPG, PNG, or WEBP recommended</span>
+                            </div>
+                        </div>
+
+                        <button id="publishFarmerBtn" type="submit" class="submit-pill">Publish Farmer Listing</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="home-footer">
+        <div class="home-footer__inner">
+            <span>&copy; 2026 WasteToWealth &middot; wastetowealth@gmail.com</span>
+            <div class="home-footer__links">
+                <a href="/">Home</a>
+                <a href="/farmers">Farmer Listings</a>
+                <a href="/companies">Company Listings</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const form = document.getElementById("farmerListingForm");
+            const submitBtn = document.getElementById("publishFarmerBtn");
+            const wasteInput = document.getElementById("wastetype");
+            const imgInput = document.getElementById("image");
+            const uploadTitle = document.getElementById("uploadTitle");
+
+            let isSubmitting = false;
+            form.addEventListener("submit", (e) => {
+                if (isSubmitting) {
+                    e.preventDefault();
+                    return;
+                }
+                isSubmitting = true;
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Publishing...";
+            });
+
+            document.querySelectorAll("[data-waste-preset]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    document.querySelectorAll("[data-waste-preset]").forEach((b) => b.classList.remove("is-selected"));
+                    btn.classList.add("is-selected");
+                    wasteInput.value = btn.dataset.wastePreset;
+                });
+            });
+
+            imgInput.addEventListener("change", () => {
+                const file = imgInput.files && imgInput.files[0];
+                if (file) {
+                    uploadTitle.textContent = file.name;
+                }
+            });
+        })();
+    </script>
 </body>
-
 </html>
