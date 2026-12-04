@@ -5,7 +5,6 @@
     const navAvatarInitial = navDisplayName ? navDisplayName.trim().charAt(0).toUpperCase() : "W";
     const navFarmerUrl = currentUser ? "/farmers" : "/farmer/listings";
     const navCompanyUrl = currentUser ? "/companies" : "/company/listings";
-    const navCategoriesUrl = navPage === "home" ? "#categories" : "/#categories";
 %>
 <header class="home-header">
     <div class="home-header__inner">
@@ -18,9 +17,9 @@
             <a href="/" class="nav-pill <%= navPage === 'home' ? 'is-active' : '' %>" data-nav-item="home">Home</a>
             <a href="<%= navFarmerUrl %>" class="nav-pill <%= navPage === 'farmers' ? 'is-active' : '' %>" data-nav-item="farmers">Farmer Listings</a>
             <a href="<%= navCompanyUrl %>" class="nav-pill <%= navPage === 'companies' ? 'is-active' : '' %>" data-nav-item="companies">Company Listings</a>
-            <a href="<%= navCategoriesUrl %>" class="nav-pill <%= navPage === 'categories' ? 'is-active' : '' %>" data-nav-item="categories">Categories</a>
             <% if (currentUser) { %>
                 <a href="/dashboard" class="nav-pill <%= navPage === 'dashboard' ? 'is-active' : '' %>" data-nav-item="dashboard">Dashboard</a>
+                <a href="/crop-info" class="nav-pill <%= navPage === 'crop-ai' ? 'is-active' : '' %>" data-nav-item="crop-ai">Crop AI</a>
             <% } %>
         </nav>
 
@@ -104,13 +103,14 @@
                 </div>
             <% } else { %>
                 <button type="button" id="profileMenuBtn" class="avatar-btn" aria-haspopup="true" aria-expanded="false" aria-controls="profileDropdown" title="Account menu">
-                    <% if (currentUser.picture) { %>
-                        <img src="<%= currentUser.picture %>" alt="<%= navDisplayName %>">
-                    <% } else { %>
-                        <span><%= navAvatarInitial %></span>
-                    <% } %>
+                    <%- include("avatar", { picture: currentUser.picture, alt: navDisplayName, initial: navAvatarInitial }) %>
                 </button>
 
+                <%
+                    const navUnreadNotifs = typeof unreadNotificationsCount !== "undefined" ? Number(unreadNotificationsCount) || 0 : 0;
+                    const navUnreadMsgs = typeof unreadMessagesCount !== "undefined" ? Number(unreadMessagesCount) || 0 : 0;
+                    const navPendingReqs = typeof pendingRequestsCount !== "undefined" ? Number(pendingRequestsCount) || 0 : 0;
+                %>
                 <div id="profileDropdown" class="profile-dropdown" hidden>
                     <div class="profile-dropdown__head">
                         <div class="profile-dropdown__name"><%= navDisplayName %></div>
@@ -123,7 +123,7 @@
                                 <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
                                 <circle cx="12" cy="7" r="4"/>
                             </svg>
-                            <span>Profile</span>
+                            <span>My Profile</span>
                         </a>
                         <a href="/dashboard" class="profile-dropdown__item">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -134,20 +134,81 @@
                             </svg>
                             <span>Dashboard</span>
                         </a>
-                        <a href="<%= navIsCompany ? '/companies/new' : '/farmers/new' %>" class="profile-dropdown__item">
+                        <% if (navIsCompany) { %>
+                            <a href="/companies/my-requirements" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                                    <rect width="6" height="4" x="9" y="3" rx="1"/>
+                                    <path d="M9 12h6"/>
+                                    <path d="M9 16h6"/>
+                                </svg>
+                                <span>Company Requirements</span>
+                            </a>
+                            <a href="/requests/sent" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m22 2-7 20-4-9-9-4Z"/>
+                                    <path d="M22 2 11 13"/>
+                                </svg>
+                                <span>Sent Purchase Requests</span>
+                            </a>
+                            <a href="/messages" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                                <span>Messages</span>
+                                <% if (navUnreadMsgs > 0) { %><span class="profile-dropdown__badge"><%= navUnreadMsgs %></span><% } %>
+                            </a>
+                        <% } else { %>
+                            <a href="/farmers/my-listings" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M8 6h13"/>
+                                    <path d="M8 12h13"/>
+                                    <path d="M8 18h13"/>
+                                    <path d="M3 6h.01"/>
+                                    <path d="M3 12h.01"/>
+                                    <path d="M3 18h.01"/>
+                                </svg>
+                                <span>My Listings</span>
+                            </a>
+                            <a href="/messages" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                </svg>
+                                <span>Messages</span>
+                                <% if (navUnreadMsgs > 0) { %><span class="profile-dropdown__badge"><%= navUnreadMsgs %></span><% } %>
+                            </a>
+                            <a href="/requests" class="profile-dropdown__item">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                                    <path d="M3 6h18"/>
+                                    <path d="M16 10a4 4 0 0 1-8 0"/>
+                                </svg>
+                                <span>Purchase Requests</span>
+                                <% if (navPendingReqs > 0) { %><span class="profile-dropdown__badge"><%= navPendingReqs %></span><% } %>
+                            </a>
+                        <% } %>
+                        <a href="/orders" class="profile-dropdown__item">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M8 12h8"/>
-                                <path d="M12 8v8"/>
+                                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                                <path d="m3.3 7 8.7 5 8.7-5"/>
+                                <path d="M12 22V12"/>
                             </svg>
-                            <span><%= navIsCompany ? "Post Requirement" : "Add Waste Listing" %></span>
+                            <span>My Orders</span>
                         </a>
-                        <a href="/crop-info" class="profile-dropdown__item">
+                        <a href="/notifications" class="profile-dropdown__item">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
-                                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
                             </svg>
-                            <span>Crop AI Hub</span>
+                            <span>Notifications</span>
+                            <% if (navUnreadNotifs > 0) { %><span class="profile-dropdown__badge"><%= navUnreadNotifs %></span><% } %>
+                        </a>
+                        <a href="/settings" class="profile-dropdown__item">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3"/>
+                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+                            </svg>
+                            <span>Account Settings</span>
                         </a>
                     </div>
 
@@ -192,9 +253,9 @@
         <a href="/" class="mobile-nav-link <%= navPage === 'home' ? 'is-active' : '' %>" data-nav-item="home">Home</a>
         <a href="<%= navFarmerUrl %>" class="mobile-nav-link <%= navPage === 'farmers' ? 'is-active' : '' %>" data-nav-item="farmers">Farmer Listings</a>
         <a href="<%= navCompanyUrl %>" class="mobile-nav-link <%= navPage === 'companies' ? 'is-active' : '' %>" data-nav-item="companies">Company Listings</a>
-        <a href="<%= navCategoriesUrl %>" class="mobile-nav-link <%= navPage === 'categories' ? 'is-active' : '' %>" data-nav-item="categories">Categories</a>
         <% if (currentUser) { %>
             <a href="/dashboard" class="mobile-nav-link <%= navPage === 'dashboard' ? 'is-active' : '' %>" data-nav-item="dashboard">Dashboard</a>
+            <a href="/crop-info" class="mobile-nav-link <%= navPage === 'crop-ai' ? 'is-active' : '' %>" data-nav-item="crop-ai">Crop AI</a>
         <% } %>
     </nav>
 </header>
@@ -286,17 +347,5 @@
                 mobileBtn.focus();
             }
         });
-
-        // Highlight Categories pill when clicking #categories on the homepage
-        if (window.location.pathname === "/") {
-            const categoryLinks = document.querySelectorAll('[data-nav-item="categories"]');
-            const homeLinks = document.querySelectorAll('[data-nav-item="home"]');
-            categoryLinks.forEach((link) => {
-                link.addEventListener("click", () => {
-                    homeLinks.forEach((h) => h.classList.remove("is-active"));
-                    categoryLinks.forEach((c) => c.classList.add("is-active"));
-                });
-            });
-        }
     })();
 </script>

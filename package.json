@@ -2,9 +2,9 @@
   "name": "wastetowealth",
   "version": "1.0.0",
   "description": "this is college level project",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node tests/verify_modules.js && node tests/verify_request_quantity_deduction.js && node tests/verify_production_readiness.js",
     "start": "node app.js"
   },
   "engines": {

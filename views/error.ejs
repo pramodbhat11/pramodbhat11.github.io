@@ -1,0 +1,17 @@
+<% layout('layouts/boilerplate') -%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Error <%= typeof statusCode !== "undefined" ? statusCode : 500 %></div>
+        <h1 class="portal-hero__title"><%= typeof title !== "undefined" ? title : "Something went wrong" %></h1>
+        <p class="portal-hero__sub"><%= typeof message !== "undefined" ? message : "An unexpected error occurred. Please try again." %></p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/" class="portal-btn portal-btn--primary">Go Home</a>
+        <% if (typeof currentUser !== "undefined" && currentUser) { %>
+            <a href="/dashboard" class="portal-btn portal-btn--outline">Dashboard</a>
+        <% } else { %>
+            <a href="/login" class="portal-btn portal-btn--outline">Sign In</a>
+        <% } %>
+    </div>
+</section>

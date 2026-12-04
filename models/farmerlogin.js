@@ -11,14 +11,20 @@ const FarmerSchema = new schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     googleId: { type: String }, // Google OAuth subject identifier (sub)
     picture: { type: String },
+    pictureFileId: { type: String },
     authProvider: { type: String, enum: ["local", "google"], default: "google" },
     otp: { type: String },
     otpExpires: { type: Date },
     isVerified: { type: Boolean, default: false },
     isProfileCompleted: { type: Boolean, default: false },
+    privacy: {
+        showEmail: { type: Boolean, default: false },
+        showPhone: { type: Boolean, default: false }
+    }
     // passport-local-mongoose retained for backward compatibility with existing MongoDB Atlas documents
 }, {
-    collection: "farmerlogin"
+    collection: "farmerlogin",
+    timestamps: true
 });
 
 FarmerSchema.index(

@@ -1,0 +1,151 @@
+<% layout('layouts/boilerplate') -%>
+<%
+    const filters = [
+        { key: "ALL", label: "All Listings", count: counts.ALL || 0 },
+        { key: "ACTIVE", label: "Active", count: counts.ACTIVE || 0 },
+        { key: "PENDING", label: "Pending", count: counts.PENDING || 0 },
+        { key: "RESERVED", label: "Reserved", count: counts.RESERVED || 0 },
+        { key: "SOLD", label: "Sold", count: counts.SOLD || 0 },
+        { key: "INACTIVE", label: "Inactive", count: counts.INACTIVE || 0 }
+    ];
+%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Farmer Inventory</div>
+        <h1 class="portal-hero__title">My Waste Listings</h1>
+        <p class="portal-hero__sub">Manage your agricultural waste lots, track buyer requests, and update availability.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/farmers/new" class="portal-btn portal-btn--primary">+ Add New Listing</a>
+        <a href="/requests" class="portal-btn portal-btn--outline">Incoming Requests</a>
+    </div>
+</section>
+
+<div class="portal-toolbar">
+    <div class="portal-filter-pills" role="navigation" aria-label="Listing status filters">
+        <% filters.forEach((f) => { %>
+            <a
+                href="/farmers/my-listings?status=<%= f.key %>&search=<%= encodeURIComponent(search || '') %>&sort=<%= encodeURIComponent(sort || 'newest') %>"
+                class="filter-pill <%= statusFilter === f.key ? 'is-active' : '' %>"
+            >
+                <span><%= f.label %></span>
+                <span class="filter-pill__count"><%= f.count %></span>
+            </a>
+        <% }) %>
+    </div>
+
+    <form action="/farmers/my-listings" method="GET" class="portal-search-bar">
+        <input type="hidden" name="status" value="<%= statusFilter %>">
+        <input
+            type="text"
+            name="search"
+            class="portal-input"
+            placeholder="Search material or location..."
+            value="<%= search || '' %>"
+        >
+        <select name="sort" class="portal-select" onchange="this.form.submit()">
+            <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Newest First</option>
+            <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest First</option>
+            <option value="value_desc" <%= sort === 'value_desc' ? 'selected' : '' %>>Highest Value</option>
+            <option value="price_desc" <%= sort === 'price_desc' ? 'selected' : '' %>>Price: High to Low</option>
+            <option value="price_asc" <%= sort === 'price_asc' ? 'selected' : '' %>>Price: Low to High</option>
+            <option value="qty_desc" <%= sort === 'qty_desc' ? 'selected' : '' %>>Quantity: High to Low</option>
+        </select>
+        <button type="submit" class="portal-btn portal-btn--outline portal-btn--sm">Apply</button>
+    </form>
+</div>
+
+<% if (listings.length === 0) { %>
+    <div class="portal-empty">
+        <h3>No listings match this filter</h3>
+        <p>Create a new agricultural waste listing or switch filters to see your other lots.</p>
+        <div style="margin-top: 16px;">
+            <a href="/farmers/new" class="portal-btn portal-btn--primary">Create Waste Listing</a>
+        </div>
+    </div>
+<% } else { %>
+    <section class="my-listings-grid" aria-label="My Agricultural Waste Listings">
+        <% listings.forEach((item) => {
+            const st = item.status || "ACTIVE";
+            const badgeClass = st === "ACTIVE" ? "active" : (st === "RESERVED" ? "reserved" : (st === "SOLD" ? "sold" : (st === "INACTIVE" ? "inactive" : "pending")));
+        %>
+            <article class="my-listing-card">
+                <div class="my-listing-card__media">
+                    <img src="<%= item.coverUrl || item.image || '/images/cat-sugarcane.jpg' %>" alt="<%= item.wastetype %>">
+                    <div class="my-listing-card__badges">
+                        <span class="status-badge status-badge--<%= badgeClass %>"><%= st %></span>
+                        <span class="photo-count-pill"><%= item.imageCount %> <%= item.imageCount === 1 ? 'photo' : 'photos' %></span>
+                    </div>
+                </div>
+
+                <div class="my-listing-card__body">
+                    <div class="my-listing-card__head">
+                        <h2 class="my-listing-card__title"><%= item.wastetype %></h2>
+                        <span class="my-listing-card__price">&#8377;<%= item.price || 0 %>/kg</span>
+                    </div>
+
+                    <div class="my-listing-card__specs">
+                        <div>
+                            Quantity
+                            <strong><%= item.quantity %> kg</strong>
+                        </div>
+                        <div>
+                            Est. Total Value
+                            <strong>&#8377;<%= item.totalValue.toLocaleString('en-IN') %></strong>
+                        </div>
+                        <div>
+                            Location
+                            <strong><%= item.location %></strong>
+                        </div>
+                        <div>
+                            Date Posted
+                            <strong><%= item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A' %></strong>
+                        </div>
+                        <div>
+                            Purchase Requests
+                            <strong><%= item.requestCount %> total (<%= item.pendingRequestCount %> pending)</strong>
+                        </div>
+                        <div>
+                            Status
+                            <strong><%= st %></strong>
+                        </div>
+                    </div>
+
+                    <div class="my-listing-card__actions">
+                        <a href="/farmers/<%= item._id %>" class="portal-btn portal-btn--white portal-btn--sm">View Listing</a>
+                        <a href="/farmers/<%= item._id %>/edit" class="portal-btn portal-btn--outline portal-btn--sm">Edit Listing</a>
+                        <a href="/farmers/<%= item._id %>/requests" class="portal-btn portal-btn--primary portal-btn--sm">
+                            View Purchase Requests (<%= item.requestCount %>)
+                        </a>
+
+                        <% if (st !== "INACTIVE") { %>
+                            <form action="/farmers/<%= item._id %>/status" method="POST" style="display:inline;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="status" value="INACTIVE">
+                                <button type="submit" class="portal-btn portal-btn--outline portal-btn--sm">Mark as Unavailable</button>
+                            </form>
+                        <% } else { %>
+                            <form action="/farmers/<%= item._id %>/status" method="POST" style="display:inline;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="hidden" name="status" value="ACTIVE">
+                                <button type="submit" class="portal-btn portal-btn--primary portal-btn--sm">Reactivate Listing</button>
+                            </form>
+                        <% } %>
+
+                        <form action="/farmers/<%= item._id %>?_method=DELETE" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button
+                                type="submit"
+                                class="portal-btn portal-btn--danger portal-btn--sm"
+                                onclick="return confirm('Delete this listing permanently?')"
+                            >
+                                Delete Listing
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        <% }) %>
+    </section>
+<% } %>

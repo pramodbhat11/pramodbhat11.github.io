@@ -2,6 +2,11 @@ const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 
 const CompanyListingSchema = new Schema({
+  companyId: {
+    type: Schema.Types.ObjectId,
+    ref: "CompanyLogin",
+    index: true
+  },
 
   companyName: {
     type: String,
@@ -30,7 +35,9 @@ const CompanyListingSchema = new Schema({
 
   contactEmail: {
     type: String,
-    required: true
+    required: true,
+    lowercase: true,
+    trim: true
   },
 
   contactPhone: {
@@ -40,11 +47,17 @@ const CompanyListingSchema = new Schema({
   description: {
     type: String
   },
+  status: {
+    type: String,
+    enum: ["ACTIVE", "INACTIVE", "FULFILLED"],
+    default: "ACTIVE",
+    index: true
+  },
   createdAt: {
     type: Date,
     default: Date.now
   }
 
-});
+}, { timestamps: true });
 
 module.exports = mongoose.model("CompanyListing", CompanyListingSchema);

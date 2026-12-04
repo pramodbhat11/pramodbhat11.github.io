@@ -1,0 +1,167 @@
+<% layout('layouts/boilerplate') -%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Direct Trade Chat</div>
+        <h1 class="portal-hero__title">Messages</h1>
+        <p class="portal-hero__sub">Communicate directly with verified buyers and farmers about active listings and orders.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/orders" class="portal-btn portal-btn--outline">My Orders</a>
+        <a href="/dashboard" class="portal-btn portal-btn--outline">Dashboard</a>
+    </div>
+</section>
+
+<% if (!threads || threads.length === 0) { %>
+    <div class="portal-empty">
+        <h3>No active conversations yet</h3>
+        <p>Conversations open automatically when a company sends a Request to Buy or when a request is accepted.</p>
+    </div>
+<% } else { %>
+    <div class="messages-layout">
+        <aside class="threads-panel" aria-label="Conversations">
+            <% threads.forEach((t) => {
+                const isSelected = activeThread && activeThread.request._id.toString() === t.request._id.toString();
+                const otherName = t.otherUser ? (t.otherUser.companyName || t.otherUser.name || t.otherUser.email) : "Partner";
+                const listingName = t.request.listingId ? (t.request.listingId.wastetype || t.request.listingId.wastetypeRequired) : "Trade Inquiry";
+            %>
+                <a href="/messages/<%= t.request._id %>" class="thread-item <%= isSelected ? 'is-active' : '' %>">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <strong style="font-size: 0.94rem;"><%= otherName %></strong>
+                        <% if (t.unreadCount > 0) { %>
+                            <span class="profile-dropdown__badge"><%= t.unreadCount %></span>
+                        <% } %>
+                    </div>
+                    <span style="font-size: 0.78rem; color: #86efac;"><%= listingName %></span>
+                    <span style="font-size: 0.8rem; color: var(--wtw-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <%= t.lastMessage %>
+                    </span>
+                </a>
+            <% }) %>
+        </aside>
+
+        <% if (activeThread) {
+            const partner = activeThread.otherUser;
+            const partnerName = partner ? (partner.companyName || partner.name || partner.email) : "Partner";
+            const listingTitle = activeThread.request.listingId ? (activeThread.request.listingId.wastetype || activeThread.request.listingId.wastetypeRequired) : "Trade Inquiry";
+        %>
+            <section class="chat-shell" aria-label="Active Conversation">
+                <div class="chat-shell__head">
+                    <div>
+                        <h2 class="chat-shell__title"><%= partnerName %></h2>
+                        <div class="chat-shell__sub">Regarding: <%= listingTitle %> &middot; Status: <%= activeThread.request.status %></div>
+                    </div>
+                    <% if (activeThread.request.status === "ACCEPTED") { %>
+                        <a href="/order/<%= activeThread.request._id %>" class="portal-btn portal-btn--white portal-btn--sm">Track Order</a>
+                    <% } %>
+                </div>
+
+                <ul id="chatMessagesList" class="chat-messages">
+                    <% if (activeMessages.length === 0) { %>
+                        <li style="text-align: center; color: var(--wtw-text-muted); font-size: 0.88rem; margin: auto;">
+                            No messages yet. Say hello to start coordinating pickup or pricing!
+                        </li>
+                    <% } else { %>
+                        <% activeMessages.forEach((m) => {
+                            const mine = m.senderId && m.senderId.toString() === currentUser._id.toString();
+                        %>
+                            <li class="chat-message <%= mine ? 'sent' : 'received' %>">
+                                <span><%= m.message %></span>
+                                <span class="chat-message__time"><%= m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' %></span>
+                            </li>
+                        <% }) %>
+                    <% } %>
+                </ul>
+
+                <div class="chat-composer">
+                    <form id="messageForm" class="chat-composer__form" action="/messages/<%= activeThread.request._id %>" method="POST">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="text" id="messageInput" name="message" placeholder="Type your message..." maxlength="2000" autocomplete="off" required>
+                        <button type="submit" class="portal-btn portal-btn--primary">Send</button>
+                    </form>
+                </div>
+            </section>
+        <% } %>
+    </div>
+<% } %>
+
+<% if (activeThread) { %>
+<script>
+    (function () {
+        const list = document.getElementById("chatMessagesList");
+        const form = document.getElementById("messageForm");
+        const input = document.getElementById("messageInput");
+        const currentUserId = "<%= currentUser._id %>";
+        const requestId = "<%= activeThread.request._id %>";
+
+        function scrollToBottom() {
+            if (list) list.scrollTop = list.scrollHeight;
+        }
+        scrollToBottom();
+
+        function renderMessages(messages) {
+            if (!list) return;
+            if (!messages || messages.length === 0) return;
+            list.innerHTML = "";
+            messages.forEach((m) => {
+                const li = document.createElement("li");
+                li.className = `chat-message ${m.senderId === currentUserId ? "sent" : "received"}`;
+                const text = document.createElement("span");
+                text.textContent = m.message;
+                const time = document.createElement("span");
+                time.className = "chat-message__time";
+                time.textContent = m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+                li.appendChild(text);
+                li.appendChild(time);
+                list.appendChild(li);
+            });
+            scrollToBottom();
+        }
+
+        if (form) {
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const text = input.value.trim();
+                if (!text) return;
+                input.disabled = true;
+
+                try {
+                    const res = await fetch(`/messages/${requestId}`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json",
+                            "X-CSRF-Token": "<%= csrfToken %>"
+                        },
+                        body: JSON.stringify({ message: text })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        input.value = "";
+                        const pollRes = await fetch(`/messages/${requestId}/poll`);
+                        const pollData = await pollRes.json();
+                        if (pollData.success) renderMessages(pollData.messages);
+                    } else {
+                        alert(data.error || "Unable to send message.");
+                    }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    input.disabled = false;
+                    input.focus();
+                }
+            });
+        }
+
+        setInterval(async () => {
+            try {
+                const res = await fetch(`/messages/${requestId}/poll`);
+                const data = await res.json();
+                if (data.success) renderMessages(data.messages);
+            } catch (_) {
+                // Ignore transient poll errors
+            }
+        }, 5000);
+    })();
+</script>
+<% } %>

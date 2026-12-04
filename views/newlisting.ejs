@@ -9,15 +9,16 @@
     <link rel="stylesheet" href="/css/listings.css">
     <link rel="stylesheet" href="/css/show.css">
     <link rel="stylesheet" href="/css/newlisting.css">
+    <link rel="stylesheet" href="/css/portal.css">
 </head>
 <body class="home-page">
     <%- include("partials/navbar", { activePage: "farmers", currentUser, csrfToken }) %>
 
     <main class="create-main">
         <div class="detail-breadcrumb">
-            <a href="/farmers" class="back-pill">
+            <a href="/farmers/my-listings" class="back-pill">
                 <span aria-hidden="true">&larr;</span>
-                <span>Back to Farmer Listings</span>
+                <span>Back to My Listings</span>
             </a>
         </div>
 
@@ -40,7 +41,7 @@
                 <div class="form-panel__head">
                     <div class="form-panel__eyebrow">Farmer Supply</div>
                     <h1 class="form-panel__title">Create New Farmer Listing</h1>
-                    <p class="form-panel__sub">List your agricultural residue with clear pricing and a photo so verified companies can reach out fast.</p>
+                    <p class="form-panel__sub">Add up to 5 photos, pick your primary cover image, and share clear pricing for buyers.</p>
                 </div>
 
                 <div class="form-panel__body">
@@ -77,15 +78,34 @@
 
                         <div class="field-group">
                             <label for="location">Farm / Pickup Location</label>
-                            <input type="text" id="location" name="location" placeholder="Village, Taluk, District" required>
+                            <input type="text" id="location" name="location" value="<%= currentUser && (currentUser.location || currentUser.village) ? (currentUser.location || currentUser.village) : '' %>" placeholder="Village, Taluk, District" required>
                         </div>
 
                         <div class="field-group">
-                            <label for="image">Upload Waste Photo</label>
-                            <div class="upload-box">
-                                <input type="file" id="image" name="image" accept="image/*" required>
-                                <span id="uploadTitle" class="upload-box__title">Click or drop a clear photo of your crop waste</span>
-                                <span class="upload-box__sub">JPG, PNG, or WEBP recommended</span>
+                            <label for="description">Listing Description (optional)</label>
+                            <textarea id="description" name="description" class="portal-textarea" placeholder="Describe moisture level, storage conditions, packaging, or pickup notes..."></textarea>
+                        </div>
+
+                        <div class="field-group">
+                            <div class="field-label-row">
+                                <label for="imagesInput">Upload Waste Photos (1 to 5 images)</label>
+                                <span id="uploadCountText" class="field-hint">0 / 5 images selected</span>
+                            </div>
+
+                            <div id="uploadDropzone" class="upload-dropzone">
+                                <input type="file" id="imagesInput" name="images" accept="image/jpeg,image/png,image/webp" multiple>
+                                <span class="upload-box__title">Click or drag &amp; drop up to 5 photos</span>
+                                <span class="upload-box__sub">JPG, JPEG, PNG, or WEBP &middot; Max 5 MB per photo &middot; Auto-optimized before upload</span>
+                            </div>
+
+                            <div id="uploadErrorBox" class="flash-banner flash-banner--error" role="alert" hidden style="margin-top: 10px;"></div>
+                            <div id="uploadPreviewGrid" class="upload-preview-grid"></div>
+
+                            <div id="uploadProgressWrap" class="upload-progress-wrap" hidden>
+                                <div id="uploadProgressText" style="font-size: 0.85rem; color: #e2efe7;">Uploading images... 0%</div>
+                                <div class="upload-progress-bar">
+                                    <div id="uploadProgressFill" class="upload-progress-bar__fill"></div>
+                                </div>
                             </div>
                         </div>
 
@@ -107,25 +127,10 @@
         </div>
     </footer>
 
+    <script src="/js/listing-upload.js"></script>
     <script>
         (function () {
-            const form = document.getElementById("farmerListingForm");
-            const submitBtn = document.getElementById("publishFarmerBtn");
             const wasteInput = document.getElementById("wastetype");
-            const imgInput = document.getElementById("image");
-            const uploadTitle = document.getElementById("uploadTitle");
-
-            let isSubmitting = false;
-            form.addEventListener("submit", (e) => {
-                if (isSubmitting) {
-                    e.preventDefault();
-                    return;
-                }
-                isSubmitting = true;
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Publishing...";
-            });
-
             document.querySelectorAll("[data-waste-preset]").forEach((btn) => {
                 btn.addEventListener("click", () => {
                     document.querySelectorAll("[data-waste-preset]").forEach((b) => b.classList.remove("is-selected"));
@@ -134,11 +139,19 @@
                 });
             });
 
-            imgInput.addEventListener("change", () => {
-                const file = imgInput.files && imgInput.files[0];
-                if (file) {
-                    uploadTitle.textContent = file.name;
-                }
+            window.initListingUploader({
+                mode: "create",
+                formId: "farmerListingForm",
+                inputId: "imagesInput",
+                dropzoneId: "uploadDropzone",
+                previewGridId: "uploadPreviewGrid",
+                countId: "uploadCountText",
+                errorId: "uploadErrorBox",
+                progressWrapId: "uploadProgressWrap",
+                progressFillId: "uploadProgressFill",
+                progressTextId: "uploadProgressText",
+                submitBtnId: "publishFarmerBtn",
+                initialImages: []
             });
         })();
     </script>

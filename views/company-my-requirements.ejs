@@ -1,0 +1,118 @@
+<% layout('layouts/boilerplate') -%>
+<%
+    const filters = [
+        { key: "ALL", label: "All Requirements", count: counts.ALL || 0 },
+        { key: "ACTIVE", label: "Active", count: counts.ACTIVE || 0 },
+        { key: "FULFILLED", label: "Fulfilled", count: counts.FULFILLED || 0 },
+        { key: "INACTIVE", label: "Inactive", count: counts.INACTIVE || 0 }
+    ];
+%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Company Sourcing</div>
+        <h1 class="portal-hero__title">Company Requirements</h1>
+        <p class="portal-hero__sub">Track your posted agricultural waste requirements and manage supplier responses.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/companies/new" class="portal-btn portal-btn--primary">+ Post Requirement</a>
+        <a href="/requests/sent" class="portal-btn portal-btn--outline">Sent Purchase Requests</a>
+    </div>
+</section>
+
+<div class="portal-toolbar">
+    <div class="portal-filter-pills">
+        <% filters.forEach((f) => { %>
+            <a
+                href="/companies/my-requirements?status=<%= f.key %>&search=<%= encodeURIComponent(search || '') %>"
+                class="filter-pill <%= statusFilter === f.key ? 'is-active' : '' %>"
+            >
+                <span><%= f.label %></span>
+                <span class="filter-pill__count"><%= f.count %></span>
+            </a>
+        <% }) %>
+    </div>
+
+    <form action="/companies/my-requirements" method="GET" class="portal-search-bar">
+        <input type="hidden" name="status" value="<%= statusFilter %>">
+        <input
+            type="text"
+            name="search"
+            class="portal-input"
+            placeholder="Search material or location..."
+            value="<%= search || '' %>"
+        >
+        <button type="submit" class="portal-btn portal-btn--outline portal-btn--sm">Search</button>
+    </form>
+</div>
+
+<% if (listings.length === 0) { %>
+    <div class="portal-empty">
+        <h3>No company requirements found</h3>
+        <p>Post a new waste material requirement so farmers can supply your facility.</p>
+        <div style="margin-top: 16px;">
+            <a href="/companies/new" class="portal-btn portal-btn--primary">Post Requirement</a>
+        </div>
+    </div>
+<% } else { %>
+    <section class="portal-grid">
+        <% listings.forEach((item) => {
+            const st = item.status || "ACTIVE";
+            const badgeClass = st === "ACTIVE" ? "active" : (st === "FULFILLED" ? "fulfilled" : "inactive");
+        %>
+            <article class="portal-card">
+                <div class="portal-card__top">
+                    <div>
+                        <h2 class="portal-card__title"><%= item.wastetypeRequired %></h2>
+                        <div class="portal-card__meta">
+                            <span>Required: <strong><%= item.requiredQuantity %> kg</strong></span>
+                            <span>Offered: <strong><%= item.offeredPrice ? '₹' + item.offeredPrice + '/kg' : 'Negotiable' %></strong></span>
+                            <span>Location: <strong><%= item.location %></strong></span>
+                            <span>Posted: <%= item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A' %></span>
+                            <span>Requests: <strong><%= item.requestCount %></strong></span>
+                        </div>
+                    </div>
+                    <span class="status-badge status-badge--<%= badgeClass %>"><%= st %></span>
+                </div>
+
+                <div class="portal-card__actions">
+                    <a href="/companies/<%= item._id %>" class="portal-btn portal-btn--white portal-btn--sm">View Details</a>
+                    <a href="/companies/<%= item._id %>/edit" class="portal-btn portal-btn--outline portal-btn--sm">Edit</a>
+
+                    <% if (st !== "INACTIVE") { %>
+                        <form action="/companies/<%= item._id %>/status" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="status" value="INACTIVE">
+                            <button type="submit" class="portal-btn portal-btn--outline portal-btn--sm">Mark Inactive</button>
+                        </form>
+                    <% } else { %>
+                        <form action="/companies/<%= item._id %>/status" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="status" value="ACTIVE">
+                            <button type="submit" class="portal-btn portal-btn--primary portal-btn--sm">Reactivate</button>
+                        </form>
+                    <% } %>
+
+                    <% if (st !== "FULFILLED") { %>
+                        <form action="/companies/<%= item._id %>/status" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="status" value="FULFILLED">
+                            <button type="submit" class="portal-btn portal-btn--primary portal-btn--sm">Mark Fulfilled</button>
+                        </form>
+                    <% } %>
+
+                    <form action="/companies/<%= item._id %>?_method=DELETE" method="POST" style="display:inline;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button
+                            type="submit"
+                            class="portal-btn portal-btn--danger portal-btn--sm"
+                            onclick="return confirm('Delete this requirement?')"
+                        >
+                            Delete
+                        </button>
+                    </form>
+                </div>
+            </article>
+        <% }) %>
+    </section>
+<% } %>

@@ -38,7 +38,18 @@ function acquireSubmissionToken(req, scope, rawToken) {
 
     return {
         ok: true,
-        release: () => inFlightTokens.delete(flightKey)
+        release: () => inFlightTokens.delete(flightKey),
+        restore: () => {
+            inFlightTokens.delete(flightKey);
+            if (req.session) {
+                const current = Array.isArray(req.session.submissionTokens?.[scope])
+                    ? req.session.submissionTokens[scope]
+                    : [];
+                if (!current.includes(token)) {
+                    req.session.submissionTokens[scope] = [...current.slice(-(MAX_TOKENS_PER_SCOPE - 1)), token];
+                }
+            }
+        }
     };
 }
 

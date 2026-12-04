@@ -13,6 +13,11 @@
         const isCompany = Boolean(currentUser && currentUser.constructor && currentUser.constructor.modelName === "CompanyLogin");
         const isFarmer = Boolean(currentUser && currentUser.constructor && currentUser.constructor.modelName === "FarmerLogin");
         const activeSearch = typeof search !== "undefined" && search ? String(search) : "";
+        const activeLocation = typeof locationFilter !== "undefined" && locationFilter ? String(locationFilter) : "";
+        const activeSort = typeof sort !== "undefined" && sort ? String(sort) : "newest";
+        const curPage = typeof page !== "undefined" ? Number(page) || 1 : 1;
+        const maxPages = typeof totalPages !== "undefined" ? Number(totalPages) || 1 : 1;
+        const totalItems = typeof totalCount !== "undefined" ? Number(totalCount) : allListings.length;
     %>
 
     <%- include("partials/navbar", { activePage: "farmers", currentUser, csrfToken }) %>
@@ -28,7 +33,7 @@
 
                 <div class="listings-hero__actions">
                     <span class="count-pill">
-                        <%= allListings.length %> <%= allListings.length === 1 ? "listing" : "listings" %>
+                        <%= totalItems %> <%= totalItems === 1 ? "listing" : "listings" %>
                     </span>
                     <% if (isFarmer) { %>
                         <a href="/farmers/new" class="btn-dark-pill">
@@ -52,13 +57,27 @@
                         class="search-field__input"
                         type="search"
                         name="search"
-                        placeholder="Search by waste type (e.g. Sugarcane Bagasse, Rice Husk)..."
+                        placeholder="Search by waste type, farmer, or location..."
                         aria-label="Search waste type"
                         value="<%= activeSearch %>"
                     >
                 </div>
+                <input
+                    class="search-location-input"
+                    type="text"
+                    name="location"
+                    placeholder="Filter location..."
+                    aria-label="Filter by location"
+                    value="<%= activeLocation %>"
+                >
+                <select name="sort" class="search-select" aria-label="Sort listings" onchange="this.form.submit()">
+                    <option value="newest" <%= activeSort === 'newest' ? 'selected' : '' %>>Newest</option>
+                    <option value="price_asc" <%= activeSort === 'price_asc' ? 'selected' : '' %>>Price: Low to High</option>
+                    <option value="price_desc" <%= activeSort === 'price_desc' ? 'selected' : '' %>>Price: High to Low</option>
+                    <option value="qty_desc" <%= activeSort === 'qty_desc' ? 'selected' : '' %>>Quantity: High to Low</option>
+                </select>
                 <button type="submit" class="search-submit-btn">Search</button>
-                <% if (activeSearch) { %>
+                <% if (activeSearch || activeLocation) { %>
                     <a href="/farmers" class="search-clear-link">Clear</a>
                 <% } %>
             </form>
@@ -206,6 +225,18 @@
                     </article>
                 <% }) %>
             </section>
+
+            <% if (maxPages > 1) { %>
+                <nav class="pagination-bar" aria-label="Pagination">
+                    <% if (curPage > 1) { %>
+                        <a class="search-clear-link" href="/farmers?search=<%= encodeURIComponent(activeSearch) %>&location=<%= encodeURIComponent(activeLocation) %>&sort=<%= encodeURIComponent(activeSort) %>&page=<%= curPage - 1 %>">&larr; Previous</a>
+                    <% } %>
+                    <span class="pagination-info">Page <%= curPage %> of <%= maxPages %></span>
+                    <% if (curPage < maxPages) { %>
+                        <a class="search-clear-link" href="/farmers?search=<%= encodeURIComponent(activeSearch) %>&location=<%= encodeURIComponent(activeLocation) %>&sort=<%= encodeURIComponent(activeSort) %>&page=<%= curPage + 1 %>">Next &rarr;</a>
+                    <% } %>
+                </nav>
+            <% } %>
         <% } %>
     </main>
 
@@ -216,7 +247,6 @@
                 <a href="/">Home</a>
                 <a href="/farmers">Farmer Listings</a>
                 <a href="/companies">Company Listings</a>
-                <a href="/crop-info">Crop AI</a>
             </div>
         </div>
     </footer>

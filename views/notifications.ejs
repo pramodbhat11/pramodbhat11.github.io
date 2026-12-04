@@ -1,0 +1,58 @@
+<% layout('layouts/boilerplate') -%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Activity Feed</div>
+        <h1 class="portal-hero__title">Notifications (<%= unreadCount %> unread)</h1>
+        <p class="portal-hero__sub">Stay updated on purchase requests, order status changes, and incoming messages.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <% if (unreadCount > 0) { %>
+            <form action="/notifications/read-all" method="POST" style="display:inline;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="portal-btn portal-btn--primary">Mark All as Read</button>
+            </form>
+        <% } %>
+        <a href="/dashboard" class="portal-btn portal-btn--outline">Dashboard</a>
+    </div>
+</section>
+
+<% if (notifications.length === 0) { %>
+    <div class="portal-empty">
+        <h3>You're all caught up</h3>
+        <p>New purchase requests, order updates, and messages will show up here.</p>
+    </div>
+<% } else { %>
+    <section class="portal-grid">
+        <% notifications.forEach((n) => { %>
+            <article class="portal-card <%= !n.read ? 'notif-item--unread' : '' %>">
+                <div class="portal-card__top">
+                    <div>
+                        <div style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: #86efac; font-weight: 700;">
+                            <%= String(n.type || '').replace(/_/g, ' ') %>
+                        </div>
+                        <p style="margin: 6px 0 4px; color: #f3faf5; font-size: 0.96rem;"><%= n.message %></p>
+                        <div class="portal-card__meta">
+                            <span><%= n.createdAt ? new Date(n.createdAt).toLocaleString() : '' %></span>
+                        </div>
+                    </div>
+                    <span class="status-badge <%= n.read ? 'status-badge--inactive' : 'status-badge--active' %>">
+                        <%= n.read ? "Read" : "Unread" %>
+                    </span>
+                </div>
+
+                <div class="portal-card__actions">
+                    <% if (n.link) { %>
+                        <a href="/notifications/<%= n._id %>/open" class="portal-btn portal-btn--white portal-btn--sm">Open &rarr;</a>
+                    <% } %>
+                    <% if (!n.read) { %>
+                        <form action="/notifications/<%= n._id %>/read" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="portal-btn portal-btn--outline portal-btn--sm">Mark Read</button>
+                        </form>
+                    <% } %>
+                </div>
+            </article>
+        <% }) %>
+    </section>
+<% } %>

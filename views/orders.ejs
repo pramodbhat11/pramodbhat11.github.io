@@ -1,0 +1,84 @@
+<% layout('layouts/boilerplate') -%>
+<%
+    const filters = [
+        { key: "ALL", label: "All Orders" },
+        { key: "ACCEPTED", label: "Accepted" },
+        { key: "PICKUP_SCHEDULED", label: "Pickup Scheduled" },
+        { key: "COMPLETED", label: "Completed" },
+        { key: "CANCELLED", label: "Cancelled" }
+    ];
+%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Fulfillment</div>
+        <h1 class="portal-hero__title">My Orders (<%= totalOrders %>)</h1>
+        <p class="portal-hero__sub">Track pickup schedules, update fulfillment milestones, and coordinate directly with your trade partner.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/dashboard" class="portal-btn portal-btn--outline">Dashboard</a>
+        <a href="/messages" class="portal-btn portal-btn--primary">Messages</a>
+    </div>
+</section>
+
+<div class="portal-toolbar">
+    <div class="portal-filter-pills">
+        <% filters.forEach((f) => { %>
+            <a href="/orders?status=<%= f.key %>" class="filter-pill <%= statusFilter === f.key ? 'is-active' : '' %>">
+                <span><%= f.label %></span>
+            </a>
+        <% }) %>
+    </div>
+</div>
+
+<% if (orders.length === 0) { %>
+    <div class="portal-empty">
+        <h3>No orders found</h3>
+        <p>Once a purchase request is accepted, your order and pickup timeline will appear here.</p>
+    </div>
+<% } else { %>
+    <section class="portal-grid">
+        <% orders.forEach((order) => {
+            const reqDoc = order.requestId;
+            const isSender = reqDoc.senderId && reqDoc.senderId._id && reqDoc.senderId._id.toString() === currentUser._id.toString();
+            const partner = isSender ? reqDoc.receiverId : reqDoc.senderId;
+            const partnerName = partner ? (partner.companyName || partner.name || partner.email || "Trade Partner") : "Trade Partner";
+            const listingTitle = order.listingTitle
+                || (reqDoc.listingId ? (reqDoc.listingId.wastetype || reqDoc.listingId.wastetypeRequired) : null)
+                || (reqDoc.listingSnapshot && reqDoc.listingSnapshot.title)
+                || "Waste Order";
+            const st = order.status || "ACCEPTED";
+            const stClass = st === "COMPLETED" ? "completed" : (st === "PICKUP_SCHEDULED" ? "scheduled" : (st === "CANCELLED" ? "cancelled" : "accepted"));
+            const latestNote = Array.isArray(order.timeline) && order.timeline.length > 0
+                ? order.timeline[order.timeline.length - 1].note
+                : "Order created";
+            const orderQty = order.quantity || reqDoc.acceptedQuantity || reqDoc.requestedQuantity;
+            const orderTotal = order.totalAmount || reqDoc.estimatedTotal;
+        %>
+            <article class="portal-card">
+                <div class="portal-card__top">
+                    <div>
+                        <h2 class="portal-card__title"><%= listingTitle %></h2>
+                        <div class="portal-card__meta">
+                            <span>Partner: <strong><%= partnerName %></strong></span>
+                            <% if (orderQty) { %>
+                                <span>Quantity: <strong><%= orderQty %> kg</strong></span>
+                            <% } %>
+                            <% if (orderTotal) { %>
+                                <span>Total: <strong>&#8377;<%= Number(orderTotal).toLocaleString('en-IN') %></strong></span>
+                            <% } %>
+                            <span>Created: <%= order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'N/A' %></span>
+                            <span>Latest: <%= latestNote %></span>
+                        </div>
+                    </div>
+                    <span class="status-badge status-badge--<%= stClass %>"><%= st.replace(/_/g, " ") %></span>
+                </div>
+
+                <div class="portal-card__actions">
+                    <a href="/order/<%= reqDoc._id %>" class="portal-btn portal-btn--white portal-btn--sm">Track / Update Order &rarr;</a>
+                    <a href="/messages/<%= reqDoc._id %>" class="portal-btn portal-btn--outline portal-btn--sm">Message Partner</a>
+                </div>
+            </article>
+        <% }) %>
+    </section>
+<% } %>

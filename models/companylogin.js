@@ -11,12 +11,17 @@ const CompanyLoginSchema = new Schema({
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     googleId: { type: String }, // Google OAuth subject identifier (sub)
     picture: { type: String },
+    pictureFileId: { type: String },
     authProvider: { type: String, enum: ["local", "google"], default: "google" },
     otp: { type: String },
     otpExpires: { type: Date },
     isVerified: { type: Boolean, default: false },
     isProfileCompleted: { type: Boolean, default: false },
     contactNumber: { type: String },
+    privacy: {
+        showEmail: { type: Boolean, default: true },
+        showPhone: { type: Boolean, default: true }
+    },
 
     address: { type: String },
     companyDetails: { type: String },

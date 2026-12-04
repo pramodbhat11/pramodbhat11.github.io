@@ -1,0 +1,73 @@
+<% layout('layouts/boilerplate') -%>
+<%
+    const isCompany = userType === "CompanyLogin";
+    const privacy = currentUser.privacy || {};
+    const showEmail = Boolean(privacy.showEmail);
+    const showPhone = Boolean(privacy.showPhone);
+%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Account Preferences</div>
+        <h1 class="portal-hero__title">Account Settings</h1>
+        <p class="portal-hero__sub">Control contact privacy, profile completeness (<%= completion.percent %>%), and account tools.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/profile/edit" class="portal-btn portal-btn--primary">Edit Profile</a>
+        <a href="/profile" class="portal-btn portal-btn--outline">View Profile</a>
+    </div>
+</section>
+
+<section class="portal-grid">
+    <article class="portal-card portal-card--static">
+        <h2 class="portal-card__title">Contact Privacy Settings</h2>
+        <p style="margin: 6px 0 16px; color: var(--wtw-text-muted); font-size: 0.9rem;">
+            Private contact details remain hidden on public listing pages unless enabled here or once a purchase request is accepted.
+        </p>
+
+        <form action="/settings" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+            <label class="toggle-row">
+                <div>
+                    <div class="toggle-row__title">Show Email Address Publicly</div>
+                    <div class="toggle-row__desc">Allow logged-in marketplace users to see your email (<%= currentUser.email %>) on your profile and listings.</div>
+                </div>
+                <input type="checkbox" name="showEmail" <%= showEmail ? "checked" : "" %> style="width: 20px; height: 20px; accent-color: #16a34a;">
+            </label>
+
+            <label class="toggle-row">
+                <div>
+                    <div class="toggle-row__title">Show Phone Number Publicly</div>
+                    <div class="toggle-row__desc">Allow logged-in marketplace users to see your contact number on your profile and listings.</div>
+                </div>
+                <input type="checkbox" name="showPhone" <%= showPhone ? "checked" : "" %> style="width: 20px; height: 20px; accent-color: #16a34a;">
+            </label>
+
+            <div class="portal-card__actions">
+                <button type="submit" class="portal-btn portal-btn--primary">Save Privacy Settings</button>
+            </div>
+        </form>
+    </article>
+
+    <article class="portal-card portal-card--static">
+        <h2 class="portal-card__title">Account Overview</h2>
+        <div class="my-listing-card__specs" style="margin-top: 12px;">
+            <div>
+                Signed In With
+                <strong>Google OAuth (<%= currentUser.email %>)</strong>
+            </div>
+            <div>
+                Role
+                <strong><%= isCompany ? "Company Account" : "Farmer Account" %></strong>
+            </div>
+        </div>
+        <div class="portal-card__actions">
+            <a href="<%= isCompany ? '/companies/my-requirements' : '/farmers/my-listings' %>" class="portal-btn portal-btn--white portal-btn--sm">
+                <%= isCompany ? "Company Requirements" : "My Listings" %>
+            </a>
+            <a href="/orders" class="portal-btn portal-btn--outline portal-btn--sm">My Orders</a>
+            <a href="/notifications" class="portal-btn portal-btn--outline portal-btn--sm">Notifications</a>
+        </div>
+    </article>
+</section>

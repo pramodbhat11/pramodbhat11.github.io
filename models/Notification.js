@@ -14,7 +14,18 @@ const notificationSchema = new Schema({
     },
     type: {
         type: String,
-        enum: ['REQUEST_RECEIVED', 'REQUEST_ACCEPTED', 'NEW_MESSAGE', 'ORDER_UPDATE'],
+        enum: [
+            'REQUEST_RECEIVED',
+            'REQUEST_ACCEPTED',
+            'REQUEST_REJECTED',
+            'REQUEST_CANCELLED',
+            'COUNTER_OFFER',
+            'COUNTER_ACCEPTED',
+            'COUNTER_DECLINED',
+            'NEW_MESSAGE',
+            'ORDER_UPDATE',
+            'ORDER_CANCELLED'
+        ],
         required: true
     },
     message: {
@@ -29,10 +40,20 @@ const notificationSchema = new Schema({
         type: Schema.Types.ObjectId, // RequestId or OrderId
         required: false
     },
+    relatedModel: {
+        type: String,
+        required: false
+    },
+    link: {
+        type: String,
+        required: false
+    },
     createdAt: {
         type: Date,
         default: Date.now
     }
 });
+
+notificationSchema.index({ userId: 1, userModel: 1, read: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Notification", notificationSchema);

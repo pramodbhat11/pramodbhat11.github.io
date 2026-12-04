@@ -25,4 +25,7 @@ const chatSchema = new Schema({
     }
 });
 
+chatSchema.index({ requestId: 1, timestamp: 1 });
+chatSchema.index({ requestId: 1, read: 1, senderId: 1 });
+
 module.exports = mongoose.model("Chat", chatSchema);

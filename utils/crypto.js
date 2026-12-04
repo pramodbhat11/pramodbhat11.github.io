@@ -10,7 +10,7 @@ function sha256(value) {
 }
 
 function getEncryptionKey() {
-    const source = process.env.AUTH_ENCRYPTION_KEY || process.env.SECRET || "";
+    const source = process.env.AUTH_ENCRYPTION_KEY || process.env.SECRET || process.env.SESSION_SECRET || "";
 
     if (!source) {
         throw new Error("Missing AUTH_ENCRYPTION_KEY");

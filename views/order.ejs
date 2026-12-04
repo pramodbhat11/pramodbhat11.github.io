@@ -12,23 +12,67 @@
     <%- include("partials/navbar", { activePage: "dashboard", currentUser: typeof currentUser !== "undefined" ? currentUser : null, csrfToken }) %>
 
     <%
-        const orderStatusClass = order.status === "COMPLETED" ? "completed" : (order.status === "PICKUP_SCHEDULED" ? "scheduled" : "accepted");
+        const orderStatusClass = order.status === "COMPLETED" ? "completed" : (order.status === "PICKUP_SCHEDULED" ? "scheduled" : (order.status === "CANCELLED" ? "cancelled" : "accepted"));
+        const reqDoc = order.requestId || {};
+        const orderQty = order.quantity || reqDoc.acceptedQuantity || reqDoc.requestedQuantity || null;
+        const orderPrice = order.pricePerKg !== undefined && order.pricePerKg !== null ? order.pricePerKg : reqDoc.offeredPrice;
+        const orderTotal = order.totalAmount || reqDoc.estimatedTotal;
+        const orderTitle = order.listingTitle
+            || (reqDoc.listingId ? (reqDoc.listingId.wastetype || reqDoc.listingId.wastetypeRequired) : null)
+            || (reqDoc.listingSnapshot && reqDoc.listingSnapshot.title)
+            || "Agricultural Waste Order";
+        const orderLoc = order.deliveryLocation || reqDoc.deliveryLocation || (reqDoc.listingId && reqDoc.listingId.location) || null;
+        const orderDate = order.preferredDeliveryDate || reqDoc.preferredDeliveryDate || null;
     %>
 
     <main class="portal-main portal-main--narrow">
         <section class="portal-hero">
             <div>
-                <div class="portal-hero__eyebrow">Order Tracking</div>
+                <div class="portal-hero__eyebrow">Order Tracking &middot; <%= orderTitle %></div>
                 <h1 class="portal-hero__title">Order Status: <%= order.status.replace(/_/g, " ") %></h1>
-                <p class="portal-hero__sub">Real-time pickup and fulfillment timeline for this WasteToWealth order.</p>
+                <p class="portal-hero__sub">
+                    Real-time pickup and fulfillment timeline for this WasteToWealth order<%= orderQty ? ` (${orderQty} kg)` : '' %>.
+                </p>
             </div>
             <div class="portal-hero__actions">
                 <span class="status-badge status-badge--<%= orderStatusClass %>"><%= order.status.replace(/_/g, " ") %></span>
-                <a href="/dashboard" class="portal-btn portal-btn--outline">&larr; Back to Dashboard</a>
+                <a href="/orders" class="portal-btn portal-btn--outline">&larr; All Orders</a>
             </div>
         </section>
 
         <section class="portal-card portal-card--static">
+            <h2 class="portal-card__title">Order Summary</h2>
+            <div class="my-listing-card__specs" style="margin-top: 12px; margin-bottom: 18px;">
+                <div>
+                    Material
+                    <strong><%= orderTitle %></strong>
+                </div>
+                <div>
+                    Quantity
+                    <strong><%= orderQty ? orderQty + ' kg' : 'N/A' %></strong>
+                </div>
+                <div>
+                    Agreed Price
+                    <strong><%= orderPrice !== undefined && orderPrice !== null ? '₹' + orderPrice + '/kg' : 'N/A' %></strong>
+                </div>
+                <div>
+                    Total Value
+                    <strong><%= orderTotal ? '₹' + Number(orderTotal).toLocaleString('en-IN') : 'N/A' %></strong>
+                </div>
+                <% if (orderLoc) { %>
+                    <div>
+                        Delivery Location
+                        <strong><%= orderLoc %></strong>
+                    </div>
+                <% } %>
+                <% if (orderDate) { %>
+                    <div>
+                        Preferred Date
+                        <strong><%= new Date(orderDate).toLocaleDateString() %></strong>
+                    </div>
+                <% } %>
+            </div>
+
             <h2 class="portal-card__title">Order Timeline</h2>
             <ul class="timeline-list">
                 <% order.timeline.forEach((event) => { %>
@@ -42,7 +86,7 @@
                 <% }) %>
             </ul>
 
-            <% if (order.status !== "COMPLETED") { %>
+            <% if (order.status !== "COMPLETED" && order.status !== "CANCELLED") { %>
                 <div class="portal-card__actions">
                     <% if (order.status === "ACCEPTED") { %>
                         <button type="button" onclick="updateOrder('<%= order._id %>', 'PICKUP_SCHEDULED')" class="portal-btn portal-btn--primary">
@@ -52,6 +96,12 @@
                         <button type="button" onclick="updateOrder('<%= order._id %>', 'COMPLETED')" class="portal-btn portal-btn--white">
                             Mark Completed
                         </button>
+                    <% } %>
+                    <button type="button" onclick="cancelOrder('<%= order._id %>')" class="portal-btn portal-btn--danger">
+                        Cancel Order &amp; Release Stock
+                    </button>
+                    <% if (reqDoc._id) { %>
+                        <a href="/messages/<%= reqDoc._id %>" class="portal-btn portal-btn--outline">Message Partner</a>
                     <% } %>
                 </div>
             <% } %>
@@ -70,7 +120,7 @@
 
     <script>
         async function updateOrder(orderId, status) {
-            if (!confirm("Update order status to " + status + "?")) return;
+            if (!confirm("Update order status to " + status.replace(/_/g, " ") + "?")) return;
             const note = prompt("Add a note (optional):") || "Status updated.";
 
             const res = await fetch(`/order/${orderId}/update`, {
@@ -82,7 +132,31 @@
                 body: JSON.stringify({ status, note })
             });
 
-            if (res.ok) location.reload();
+            if (res.ok) {
+                location.reload();
+            } else {
+                const errData = await res.json().catch(() => ({}));
+                alert(errData.error || "Unable to update order.");
+            }
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm("Cancel this order and release the reserved quantity back to the listing?")) return;
+            const reason = prompt("Reason for cancellation (optional):") || "";
+            const res = await fetch(`/order/${orderId}/cancel`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": "<%= csrfToken %>"
+                },
+                body: JSON.stringify({ reason })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success) {
+                location.reload();
+            } else {
+                alert(data.error || "Unable to cancel order.");
+            }
         }
     </script>
 </body>

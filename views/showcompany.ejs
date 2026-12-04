@@ -44,7 +44,7 @@
 
                     <div class="detail-item">
                         <div class="detail-item__label">Contact Email</div>
-                        <p class="detail-item__value"><%= listing.contactEmail %></p>
+                        <p class="detail-item__value"><%= (typeof visibleContact !== "undefined" && visibleContact && visibleContact.email) ? visibleContact.email : "Protected (shared after request accepted)" %></p>
                     </div>
 
                     <div class="detail-item">
@@ -54,7 +54,7 @@
 
                     <div class="detail-item">
                         <div class="detail-item__label">Contact Phone</div>
-                        <p class="detail-item__value"><%= listing.contactPhone || "Not provided" %></p>
+                        <p class="detail-item__value"><%= (typeof visibleContact !== "undefined" && visibleContact && visibleContact.phone) ? visibleContact.phone : "Protected (shared after request accepted)" %></p>
                     </div>
 
                     <div class="detail-item">
@@ -73,7 +73,7 @@
                     </div>
                 </div>
 
-                <% if (currentUser && currentUser.email === listing.contactEmail) { %>
+                <% if (typeof isOwner !== "undefined" ? isOwner : (currentUser && currentUser.email === listing.contactEmail)) { %>
                     <div class="detail-actions">
                         <a href="/companies/<%= listing._id %>/edit" class="btn-edit-pill">Edit Listing</a>
                         <form action="/companies/<%= listing._id %>?_method=DELETE" method="POST" style="margin: 0;">

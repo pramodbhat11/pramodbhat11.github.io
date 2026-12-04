@@ -16,7 +16,7 @@ class JwtValidationError extends Error {
 }
 
 function getJwtSecret() {
-    const secret = process.env.AUTH_JWT_SECRET || process.env.SECRET;
+    const secret = process.env.AUTH_JWT_SECRET || process.env.SECRET || process.env.SESSION_SECRET;
 
     if (!secret) {
         throw new Error("Missing AUTH_JWT_SECRET");

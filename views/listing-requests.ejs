@@ -1,0 +1,208 @@
+<% layout('layouts/boilerplate') -%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow">Listing Inquiries</div>
+        <h1 class="portal-hero__title">Requests for <%= listing.wastetype %></h1>
+        <p class="portal-hero__sub">Available: <strong><%= listing.quantity %> kg</strong> at &#8377;<%= listing.price %>/kg &middot; <%= listing.location %></p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/farmers/my-listings" class="portal-btn portal-btn--outline">&larr; My Listings</a>
+        <a href="/farmers/<%= listing._id %>" class="portal-btn portal-btn--white">View Listing</a>
+    </div>
+</section>
+
+<% if (requests.length === 0) { %>
+    <div class="portal-empty">
+        <h3>No purchase requests yet for this listing</h3>
+        <p>When companies send a Request to Buy on this listing, they will appear here for you to accept, counter-offer, or decline.</p>
+    </div>
+<% } else { %>
+    <section class="portal-grid">
+        <% requests.forEach((reqItem) => {
+            const st = reqItem.status || "PENDING";
+            const statusClass = st === "ACCEPTED" ? "accepted" : (st === "COUNTER_OFFERED" ? "counter" : ((st === "REJECTED" || st === "CANCELLED") ? "rejected" : "pending"));
+            const buyerName = reqItem.senderId ? (reqItem.senderId.companyName || reqItem.senderId.name || "Verified Buyer") : "Unknown Buyer";
+            const defaultAcceptQty = reqItem.requestedQuantity || listing.quantity || "";
+        %>
+            <article class="portal-card">
+                <div class="portal-card__top">
+                    <div>
+                        <h2 class="portal-card__title"><%= buyerName %></h2>
+                        <div class="portal-card__meta">
+                            <span>Received: <%= reqItem.createdAt ? new Date(reqItem.createdAt).toLocaleDateString() : 'N/A' %></span>
+                            <% if (reqItem.requestedQuantity) { %>
+                                <span>Requested Qty: <strong><%= reqItem.requestedQuantity %> kg</strong></span>
+                            <% } %>
+                            <% if (reqItem.offeredPrice !== undefined && reqItem.offeredPrice !== null) { %>
+                                <span>Offered Price: <strong>&#8377;<%= reqItem.offeredPrice %>/kg</strong></span>
+                            <% } %>
+                            <% if (reqItem.estimatedTotal !== undefined && reqItem.estimatedTotal !== null) { %>
+                                <span>Est. Total: <strong>&#8377;<%= Number(reqItem.estimatedTotal).toLocaleString('en-IN') %></strong></span>
+                            <% } %>
+                            <% if (reqItem.deliveryLocation) { %>
+                                <span>Delivery: <strong><%= reqItem.deliveryLocation %></strong></span>
+                            <% } %>
+                            <% if (reqItem.preferredDeliveryDate) { %>
+                                <span>Preferred Date: <strong><%= new Date(reqItem.preferredDeliveryDate).toLocaleDateString() %></strong></span>
+                            <% } %>
+                            <% if (st === "ACCEPTED" && reqItem.acceptedQuantity) { %>
+                                <span>Accepted Qty: <strong><%= reqItem.acceptedQuantity %> kg</strong></span>
+                            <% } %>
+                        </div>
+                        <% if (reqItem.message) { %>
+                            <p style="margin: 10px 0 0; color: #dbe8e0; font-size: 0.92rem;"><%= reqItem.message %></p>
+                        <% } %>
+                        <% if (st === "COUNTER_OFFERED" && reqItem.counterOffer) { %>
+                            <div class="counter-offer-box">
+                                <strong>Your Counter-Offer (Awaiting Buyer Response)</strong>
+                                <span>
+                                    Quantity: <strong><%= reqItem.counterOffer.quantity %> kg</strong>
+                                    <% if (reqItem.counterOffer.pricePerKg !== undefined && reqItem.counterOffer.pricePerKg !== null) { %>
+                                        &middot; Price: <strong>&#8377;<%= reqItem.counterOffer.pricePerKg %>/kg</strong>
+                                    <% } %>
+                                    <% if (reqItem.counterOffer.estimatedTotal !== undefined && reqItem.counterOffer.estimatedTotal !== null) { %>
+                                        &middot; Total: <strong>&#8377;<%= Number(reqItem.counterOffer.estimatedTotal).toLocaleString('en-IN') %></strong>
+                                    <% } %>
+                                </span>
+                                <% if (reqItem.counterOffer.note) { %>
+                                    <span style="color: #cbd5e1;"><%= reqItem.counterOffer.note %></span>
+                                <% } %>
+                            </div>
+                        <% } %>
+                    </div>
+                    <span class="status-badge status-badge--<%= statusClass %>"><%= st.replace(/_/g, " ") %></span>
+                </div>
+
+                <% if ((st === "PENDING" || st === "COUNTER_OFFERED") && Number(listing.quantity) > 0 && listing.status !== "SOLD" && listing.status !== "INACTIVE") { %>
+                    <div id="counterForm-<%= reqItem._id %>" class="counter-form" hidden>
+                        <div style="font-weight: 700; color: #86efac; font-size: 0.88rem;">Send Counter-Offer</div>
+                        <div class="counter-form__row">
+                            <label class="accept-qty-field" for="counterQty-<%= reqItem._id %>">
+                                <span>Qty (kg):</span>
+                                <input type="number" id="counterQty-<%= reqItem._id %>" class="accept-qty-input" min="0.01" max="<%= listing.quantity %>" step="any" value="<%= defaultAcceptQty %>">
+                            </label>
+                            <label class="accept-qty-field" for="counterPrice-<%= reqItem._id %>">
+                                <span>Price (&#8377;/kg):</span>
+                                <input type="number" id="counterPrice-<%= reqItem._id %>" class="accept-qty-input" min="0" step="0.5" value="<%= reqItem.offeredPrice !== undefined && reqItem.offeredPrice !== null ? reqItem.offeredPrice : listing.price %>">
+                            </label>
+                            <input type="text" id="counterNote-<%= reqItem._id %>" class="portal-input" style="flex:1;min-width:180px;" placeholder="Counter-offer note (optional)" maxlength="400">
+                            <button type="button" onclick="submitCounterOffer('<%= reqItem._id %>')" class="portal-btn portal-btn--primary portal-btn--sm">Send Counter-Offer</button>
+                            <button type="button" onclick="toggleCounterForm('<%= reqItem._id %>')" class="portal-btn portal-btn--outline portal-btn--sm">Cancel</button>
+                        </div>
+                    </div>
+                <% } %>
+
+                <div class="portal-card__actions">
+                    <% if (st === "PENDING") { %>
+                        <% if (Number(listing.quantity) > 0 && listing.status !== "SOLD" && listing.status !== "INACTIVE") { %>
+                            <label class="accept-qty-field" for="acceptQty-<%= reqItem._id %>">
+                                <span>Accept Qty (kg):</span>
+                                <input
+                                    type="number"
+                                    id="acceptQty-<%= reqItem._id %>"
+                                    class="accept-qty-input"
+                                    min="0.01"
+                                    max="<%= listing.quantity %>"
+                                    step="any"
+                                    value="<%= defaultAcceptQty %>"
+                                >
+                            </label>
+                            <button type="button" onclick="updateListingRequest('<%= reqItem._id %>', 'ACCEPTED')" class="portal-btn portal-btn--primary portal-btn--sm">
+                                Accept Request
+                            </button>
+                            <button type="button" onclick="toggleCounterForm('<%= reqItem._id %>')" class="portal-btn portal-btn--outline portal-btn--sm">
+                                Counter-Offer
+                            </button>
+                        <% } else { %>
+                            <span style="font-size: 0.84rem; color: #fde68a; font-weight: 600;">No remaining quantity to accept</span>
+                        <% } %>
+                        <button type="button" onclick="updateListingRequest('<%= reqItem._id %>', 'REJECTED')" class="portal-btn portal-btn--danger portal-btn--sm">
+                            Decline
+                        </button>
+                    <% } else if (st === "COUNTER_OFFERED") { %>
+                        <% if (Number(listing.quantity) > 0 && listing.status !== "SOLD" && listing.status !== "INACTIVE") { %>
+                            <button type="button" onclick="toggleCounterForm('<%= reqItem._id %>')" class="portal-btn portal-btn--outline portal-btn--sm">
+                                Update Counter-Offer
+                            </button>
+                        <% } %>
+                        <button type="button" onclick="updateListingRequest('<%= reqItem._id %>', 'REJECTED')" class="portal-btn portal-btn--danger portal-btn--sm">
+                            Decline
+                        </button>
+                    <% } else if (st === "ACCEPTED") { %>
+                        <a href="/order/<%= reqItem._id %>" class="portal-btn portal-btn--white portal-btn--sm">Track Order &rarr;</a>
+                    <% } %>
+                    <a href="/messages/<%= reqItem._id %>" class="portal-btn portal-btn--outline portal-btn--sm">Open Messages</a>
+                </div>
+            </article>
+        <% }) %>
+    </section>
+<% } %>
+
+<script>
+    function toggleCounterForm(reqId) {
+        const form = document.getElementById(`counterForm-${reqId}`);
+        if (form) form.hidden = !form.hidden;
+    }
+
+    async function submitCounterOffer(reqId) {
+        const qtyEl = document.getElementById(`counterQty-${reqId}`);
+        const priceEl = document.getElementById(`counterPrice-${reqId}`);
+        const noteEl = document.getElementById(`counterNote-${reqId}`);
+        const counterQuantity = qtyEl ? Number(qtyEl.value) : NaN;
+        const counterPrice = priceEl && priceEl.value !== "" ? Number(priceEl.value) : undefined;
+        if (!Number.isFinite(counterQuantity) || counterQuantity <= 0) {
+            alert("Please enter a valid counter-offer quantity (kg) greater than 0.");
+            return;
+        }
+        if (counterPrice !== undefined && (!Number.isFinite(counterPrice) || counterPrice < 0)) {
+            alert("Counter-offer price cannot be negative.");
+            return;
+        }
+        await sendRequestAction(reqId, {
+            status: "COUNTER_OFFERED",
+            counterQuantity,
+            counterPrice,
+            counterNote: noteEl ? noteEl.value.trim() : ""
+        });
+    }
+
+    async function updateListingRequest(reqId, status) {
+        const payload = { status };
+        if (status === "ACCEPTED") {
+            const qtyInput = document.getElementById(`acceptQty-${reqId}`);
+            const acceptedQuantity = qtyInput ? Number(qtyInput.value) : NaN;
+            if (!Number.isFinite(acceptedQuantity) || acceptedQuantity <= 0) {
+                alert("Please enter a valid accepted quantity (kg) greater than 0.");
+                return;
+            }
+            payload.acceptedQuantity = acceptedQuantity;
+            if (!confirm(`Accept this purchase request for ${acceptedQuantity} kg? This will deduct ${acceptedQuantity} kg from your listing.`)) return;
+        } else {
+            if (!confirm("Decline this purchase request?")) return;
+        }
+        await sendRequestAction(reqId, payload);
+    }
+
+    async function sendRequestAction(reqId, payload) {
+        try {
+            const res = await fetch(`/request/${reqId}/status`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": "<%= csrfToken %>"
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                window.location.reload();
+            } else {
+                alert(data.error || "Unable to update request.");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Request failed.");
+        }
+    }
+</script>

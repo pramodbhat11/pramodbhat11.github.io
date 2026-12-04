@@ -1,0 +1,111 @@
+<% layout('layouts/boilerplate') -%>
+<%
+    const isCompany = userType === "CompanyLogin";
+    const displayName = currentUser.companyName || currentUser.name || "User";
+%>
+
+<section class="portal-hero">
+    <div>
+        <div class="portal-hero__eyebrow"><%= isCompany ? "Company Profile" : "Farmer Profile" %></div>
+        <h1 class="portal-hero__title">Edit Your Profile</h1>
+        <p class="portal-hero__sub">Update your <%= isCompany ? "company logo, business details, and contact info" : "photo, farm details, and location" %>. Profile completion: <strong><%= completion.percent %>%</strong>.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/profile" class="portal-btn portal-btn--outline">&larr; Back to My Profile</a>
+    </div>
+</section>
+
+<section class="portal-card portal-card--static">
+    <form action="/profile/edit" method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 18px;">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div class="profile-avatar-lg">
+                <%- include("partials/avatar", { picture: currentUser.picture, alt: displayName, initial: displayName }) %>
+            </div>
+            <div class="portal-field" style="flex: 1; min-width: 240px;">
+                <label for="avatar"><%= isCompany ? "Company Logo (JPG, PNG, WEBP, max 5 MB)" : "Profile Photo (JPG, PNG, WEBP, max 5 MB)" %></label>
+                <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" class="portal-input">
+            </div>
+        </div>
+
+        <div class="portal-form-grid">
+            <% if (isCompany) { %>
+                <div class="portal-field">
+                    <label for="companyName">Company Name</label>
+                    <input type="text" id="companyName" name="companyName" class="portal-input" value="<%= currentUser.companyName || '' %>" required>
+                </div>
+
+                <div class="portal-field">
+                    <label for="ownerName">Contact Person</label>
+                    <input type="text" id="ownerName" name="ownerName" class="portal-input" value="<%= currentUser.ownerName || '' %>">
+                </div>
+
+                <div class="portal-field">
+                    <label for="industryType">Industry Type</label>
+                    <input type="text" id="industryType" name="industryType" class="portal-input" value="<%= currentUser.industryType || '' %>" placeholder="e.g. Biofuel, Paper Mill, Composting">
+                </div>
+
+                <div class="portal-field">
+                    <label for="contactNumber">Contact Number</label>
+                    <input type="text" id="contactNumber" name="contactNumber" class="portal-input" value="<%= currentUser.contactNumber || '' %>" placeholder="10-15 digits">
+                </div>
+
+                <div class="portal-field">
+                    <label for="district">District</label>
+                    <input type="text" id="district" name="district" class="portal-input" value="<%= currentUser.location && currentUser.location.district ? currentUser.location.district : '' %>">
+                </div>
+
+                <div class="portal-field">
+                    <label for="state">State</label>
+                    <input type="text" id="state" name="state" class="portal-input" value="<%= currentUser.location && currentUser.location.state ? currentUser.location.state : '' %>">
+                </div>
+
+                <div class="portal-field portal-field--full">
+                    <label for="address">Business Address</label>
+                    <input type="text" id="address" name="address" class="portal-input" value="<%= currentUser.address || '' %>">
+                </div>
+
+                <div class="portal-field">
+                    <label for="wasteTypesRequired">Preferred Waste Types (comma-separated)</label>
+                    <input type="text" id="wasteTypesRequired" name="wasteTypesRequired" class="portal-input" value="<%= Array.isArray(currentUser.wasteTypesRequired) ? currentUser.wasteTypesRequired.join(', ') : '' %>" placeholder="Rice Husk, Sugarcane Bagasse">
+                </div>
+
+                <div class="portal-field">
+                    <label for="gstNumber">GST Number (optional)</label>
+                    <input type="text" id="gstNumber" name="gstNumber" class="portal-input" value="<%= currentUser.gstNumber || '' %>">
+                </div>
+
+                <div class="portal-field portal-field--full">
+                    <label for="companyDetails">Business Description</label>
+                    <textarea id="companyDetails" name="companyDetails" class="portal-textarea" placeholder="Describe your sourcing needs, capacity, and sustainability focus..."><%= currentUser.companyDetails || '' %></textarea>
+                </div>
+            <% } else { %>
+                <div class="portal-field">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" class="portal-input" value="<%= currentUser.name || '' %>" required>
+                </div>
+
+                <div class="portal-field">
+                    <label for="mobileNumber">Mobile Number</label>
+                    <input type="text" id="mobileNumber" name="mobileNumber" class="portal-input" value="<%= currentUser.mobileNumber || '' %>" required>
+                </div>
+
+                <div class="portal-field portal-field--full">
+                    <label for="location">Location / Village</label>
+                    <input type="text" id="location" name="location" class="portal-input" value="<%= currentUser.location || currentUser.village || '' %>" required>
+                </div>
+
+                <div class="portal-field portal-field--full">
+                    <label for="farmDetails">Farm &amp; Residue Details</label>
+                    <textarea id="farmDetails" name="farmDetails" class="portal-textarea" placeholder="Describe your crops, seasonal waste availability, and storage setup..."><%= currentUser.farmDetails || '' %></textarea>
+                </div>
+            <% } %>
+        </div>
+
+        <div class="portal-card__actions">
+            <button type="submit" class="portal-btn portal-btn--primary">Save Profile Changes</button>
+            <a href="/settings" class="portal-btn portal-btn--outline">Privacy Settings</a>
+        </div>
+    </form>
+</section>

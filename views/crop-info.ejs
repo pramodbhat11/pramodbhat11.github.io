@@ -1,29 +1,49 @@
-<% layout('layouts/boilerplate') %>
+<% layout('layouts/boilerplate') -%>
 
 <section class="portal-hero">
     <div>
         <div class="portal-hero__eyebrow">WasteToWealth Intelligence</div>
-        <h1 class="portal-hero__title">AI Crop &amp; Residue Consultant</h1>
-        <p class="portal-hero__sub">Explore reuse potential, biomass value, and sustainable processing pathways for any crop.</p>
+        <h1 class="portal-hero__title">Crop &amp; Residue AI Advisor</h1>
+        <p class="portal-hero__sub">Explore crop-residue reuse pathways, industrial demand, and storage tips powered by backend AI.</p>
+    </div>
+    <div class="portal-hero__actions">
+        <a href="/farmers" class="portal-btn portal-btn--outline">Farmer Listings</a>
+        <a href="/companies" class="portal-btn portal-btn--outline">Company Listings</a>
     </div>
 </section>
 
 <section class="portal-card portal-card--static">
+    <% if (typeof isAiConfigured !== "undefined" && !isAiConfigured) { %>
+        <div class="portal-flash portal-flash--error" role="alert" style="margin-bottom: 16px;">
+            <span>Crop AI is not configured on this environment yet. Set <code>GROQ_API_KEY</code> on the server to enable insights.</span>
+        </div>
+    <% } %>
+
     <form id="cropInfoForm" action="/crop-info" method="POST" class="crop-search-form">
         <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+        <label for="cropNameInput" class="sr-only" style="position:absolute;left:-9999px;">Crop or agricultural waste name</label>
         <input
             type="text"
+            id="cropNameInput"
             name="cropName"
-            placeholder="Enter crop name (e.g. Sugarcane, Rice, Wheat, Cotton)..."
+            class="portal-input"
+            placeholder="Enter crop or waste material (e.g. Sugarcane, Rice Husk, Wheat Straw, Cotton)..."
             value="<%= cropName || '' %>"
+            maxlength="80"
             required
         >
-        <button class="portal-btn portal-btn--primary" type="submit">Get Details</button>
+        <button id="cropSubmitBtn" class="portal-btn portal-btn--primary" type="submit">Get Insights</button>
     </form>
+
+    <div class="crop-presets" aria-label="Quick crop suggestions">
+        <% ["Sugarcane", "Rice Husk", "Wheat Straw", "Cotton Stalks", "Coconut Shells", "Maize"].forEach((preset) => { %>
+            <button type="button" class="filter-pill crop-preset-btn" data-crop-preset="<%= preset %>"><%= preset %></button>
+        <% }) %>
+    </div>
 
     <div id="loading" hidden style="text-align: center; padding: 36px 12px;">
         <div class="crop-spinner" aria-hidden="true"></div>
-        <p style="color: #C5D5CC;">Analyzing agricultural waste data...</p>
+        <p style="color: #C5D5CC;">Analyzing agricultural residue and market data...</p>
     </div>
 
     <% if (result) {
@@ -33,14 +53,19 @@
             .replace(/>/g, "&gt;")
             .replace(/"/g, "&quot;")
             .replace(/'/g, "&#39;")
-            .replace(/\n/g, "<br>")
-            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+            .replace(/^### (.*)$/gm, "<h4>$1</h4>")
+            .replace(/^## (.*)$/gm, "<h3>$1</h3>")
+            .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+            .replace(/\n/g, "<br>");
     %>
         <div class="crop-result-box result-section">
-            <h3>Report for: <%= cropName %></h3>
-            <div class="ai-content"><%- escapedResult %></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                <h2 style="margin:0;color:#86efac;font-size:1.2rem;">Insights for: <%= cropName %></h2>
+                <span class="status-badge status-badge--active">AI Report</span>
+            </div>
+            <div class="ai-content" style="color:#e6f4ec;line-height:1.65;font-size:0.95rem;"><%- escapedResult %></div>
             <div style="margin-top: 20px;">
-                <a href="/crop-info" class="portal-btn portal-btn--outline">Ask Another Crop</a>
+                <a href="/crop-info" class="portal-btn portal-btn--outline portal-btn--sm">Ask Another Crop</a>
             </div>
         </div>
     <% } %>
@@ -49,12 +74,27 @@
 <script>
     (function () {
         const form = document.getElementById("cropInfoForm");
+        const input = document.getElementById("cropNameInput");
+        const submitBtn = document.getElementById("cropSubmitBtn");
         const loading = document.getElementById("loading");
         const resultSection = document.querySelector(".result-section");
-        if (!form || !loading) return;
 
+        document.querySelectorAll(".crop-preset-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                if (input) {
+                    input.value = btn.dataset.cropPreset || "";
+                    input.focus();
+                }
+            });
+        });
+
+        if (!form || !loading) return;
         form.addEventListener("submit", function () {
             loading.hidden = false;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "Generating...";
+            }
             if (resultSection) {
                 resultSection.hidden = true;
             }

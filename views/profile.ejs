@@ -1,33 +1,45 @@
 <% layout('layouts/boilerplate') -%>
 <%
-    const profileName = profile.name || profile.companyName || profile.email || "User";
-    const profileLocation = profile.village
-        || (typeof profile.location === "string" ? profile.location : (profile.location && profile.location.district ? profile.location.district : ""))
-        || profile.address
-        || "Location N/A";
-    const isOwnProfile = Boolean(currentUser && currentUser._id.toString() === profile._id.toString());
+    const isCompanyProfile = userType === "CompanyLogin";
+    const profileName = profile.companyName || profile.name || profile.email || "User";
+    const companyLoc = profile.location && typeof profile.location === "object"
+        ? [profile.location.district, profile.location.state].filter(Boolean).join(", ")
+        : (typeof profile.location === "string" ? profile.location : "");
+    const profileLocation = isCompanyProfile
+        ? (companyLoc || profile.address || "Location N/A")
+        : (profile.location || profile.village || "Location N/A");
+    const ownProfile = typeof isOwnProfile !== "undefined" ? Boolean(isOwnProfile) : Boolean(currentUser && currentUser._id.toString() === profile._id.toString());
+    const completionData = typeof completion !== "undefined" ? completion : { percent: 100, missing: [] };
+    const contactInfo = typeof visibleContact !== "undefined" ? visibleContact : { email: null, phone: null };
+    const activeCount = typeof activeListingsCount !== "undefined" ? activeListingsCount : listings.length;
+    const completedCount = typeof completedOrdersCount !== "undefined" ? completedOrdersCount : 0;
 %>
 
 <section class="profile-banner">
     <div class="profile-avatar-lg">
-        <% if (profile.picture) { %>
-            <img src="<%= profile.picture %>" alt="<%= profileName %>">
-        <% } else { %>
-            <span><%= profileName.trim().charAt(0).toUpperCase() %></span>
-        <% } %>
+        <%- include("partials/avatar", { picture: profile.picture, alt: profileName, initial: profileName }) %>
     </div>
 
     <div>
-        <div class="portal-hero__eyebrow"><%= userType === "FarmerLogin" ? "Verified Farmer" : "Verified Company" %></div>
+        <div class="portal-hero__eyebrow"><%= isCompanyProfile ? "Verified Company" : "Verified Farmer" %></div>
         <h1 class="portal-hero__title"><%= profileName %></h1>
-        <p class="portal-hero__sub"><%= profileLocation %></p>
+        <p class="portal-hero__sub">
+            <%= profileLocation %>
+            <% if (isCompanyProfile && profile.industryType) { %>
+                &middot; <%= profile.industryType %>
+            <% } %>
+            <% if (joinedDate) { %>
+                &middot; Member since <%= new Date(joinedDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) %>
+            <% } %>
+        </p>
     </div>
 
     <div class="portal-hero__actions">
         <% if (!currentUser) { %>
             <a href="/login" class="portal-btn portal-btn--white">Sign In to Follow</a>
-        <% } else if (isOwnProfile) { %>
-            <a href="/dashboard" class="portal-btn portal-btn--primary">Open Dashboard</a>
+        <% } else if (ownProfile) { %>
+            <a href="/profile/edit" class="portal-btn portal-btn--primary">Edit Profile</a>
+            <a href="/settings" class="portal-btn portal-btn--outline">Account Settings</a>
             <form action="/auth/logout" method="POST" style="display: inline;">
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <button type="submit" class="portal-btn portal-btn--outline">Sign Out</button>
@@ -45,7 +57,7 @@
     </div>
 </section>
 
-<section class="profile-stats-grid" aria-label="Profile statistics">
+<section class="profile-stats-grid" aria-label="Profile Statistics" style="margin-bottom: 20px;">
     <a href="/profile/<%= profile._id %>/followers" class="profile-stat-card profile-stat-card--clickable">
         <div class="profile-stat-card__num" id="followersCount"><%= followersCount %></div>
         <div class="profile-stat-card__lbl">Followers</div>
@@ -57,9 +69,166 @@
     </a>
 
     <div class="profile-stat-card">
-        <div class="profile-stat-card__num"><%= listings.length %></div>
-        <div class="profile-stat-card__lbl">Active Listings</div>
+        <div class="profile-stat-card__num"><%= activeCount %></div>
+        <div class="profile-stat-card__lbl"><%= isCompanyProfile ? "Active Requirements" : "Active Listings" %></div>
     </div>
+
+    <div class="profile-stat-card">
+        <div class="profile-stat-card__num"><%= completedCount %></div>
+        <div class="profile-stat-card__lbl">Completed Orders</div>
+    </div>
+</section>
+
+<section class="profile-banner-grid">
+    <article class="portal-card portal-card--static">
+        <h2 class="portal-card__title"><%= isCompanyProfile ? "Company Profile & Contact" : "Farmer Profile & Contact" %></h2>
+        <div class="my-listing-card__specs" style="margin-top: 12px;">
+            <div>
+                Account Type
+                <strong><%= isCompanyProfile ? "Company Buyer" : "Farmer Supplier" %></strong>
+            </div>
+            <div>
+                Location
+                <strong><%= profileLocation %></strong>
+            </div>
+            <div>
+                Email
+                <strong><%= contactInfo.email || "Hidden by privacy settings" %></strong>
+            </div>
+            <div>
+                Phone
+                <strong><%= contactInfo.phone || "Hidden by privacy settings" %></strong>
+            </div>
+            <div>
+                Member Since
+                <strong><%= joinedDate ? new Date(joinedDate).toLocaleDateString() : "N/A" %></strong>
+            </div>
+            <% if (isCompanyProfile) { %>
+                <div>
+                    Industry Type
+                    <strong><%= profile.industryType || "Not specified" %></strong>
+                </div>
+                <% if (profile.ownerName) { %>
+                    <div>
+                        Contact Person
+                        <strong><%= profile.ownerName %></strong>
+                    </div>
+                <% } %>
+                <% if (profile.address) { %>
+                    <div>
+                        Facility Address
+                        <strong><%= profile.address %></strong>
+                    </div>
+                <% } %>
+            <% } %>
+        </div>
+
+        <div style="margin-top: 14px;">
+            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: #8ab89f; font-weight: 700;">
+                <%= isCompanyProfile ? "Business Description" : "Farm & Supply Details" %>
+            </div>
+            <p style="margin: 6px 0 0; color: #dbe8e0; line-height: 1.55; font-size: 0.92rem;">
+                <%= isCompanyProfile
+                    ? (profile.companyDetails || "No business description added yet.")
+                    : (profile.farmDetails || "No farm details added yet.") %>
+            </p>
+        </div>
+    </article>
+
+    <article class="portal-card portal-card--static">
+        <div class="portal-card__top">
+            <div>
+                <h2 class="portal-card__title">Profile Completion</h2>
+                <p style="margin: 4px 0 0; color: var(--wtw-text-muted); font-size: 0.88rem;">
+                    Complete profiles build trust with verified partners.
+                </p>
+            </div>
+            <span class="status-badge status-badge--accepted"><%= completionData.percent %>%</span>
+        </div>
+
+        <div class="completion-bar" aria-label="Profile completion percentage">
+            <div class="completion-bar__fill" style="width: <%= completionData.percent %>%;"></div>
+        </div>
+
+        <% if (completionData.missing && completionData.missing.length > 0) { %>
+            <div style="font-size: 0.84rem; color: var(--wtw-text-muted); margin-top: 8px;">
+                Missing: <strong style="color: #f3faf5;"><%= completionData.missing.join(", ") %></strong>
+            </div>
+        <% } else { %>
+            <div style="font-size: 0.84rem; color: #86efac; margin-top: 8px; font-weight: 600;">
+                All profile details are complete!
+            </div>
+        <% } %>
+
+        <% if (ownProfile) { %>
+            <div class="portal-card__actions">
+                <a href="/profile/edit" class="portal-btn portal-btn--primary portal-btn--sm">Update Profile Info</a>
+                <a href="<%= isCompanyProfile ? '/companies/my-requirements' : '/farmers/my-listings' %>" class="portal-btn portal-btn--outline portal-btn--sm">
+                    <%= isCompanyProfile ? "Manage Requirements" : "Manage My Listings" %>
+                </a>
+            </div>
+        <% } %>
+    </article>
+</section>
+
+<section style="margin-top: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0; font-size: 1.25rem; color: #f3faf5;">
+            <%= isCompanyProfile ? "Company Waste Requirements" : "Agricultural Waste Listings" %> (<%= listings.length %>)
+        </h2>
+        <% if (ownProfile) { %>
+            <a href="<%= isCompanyProfile ? '/companies/new' : '/farmers/new' %>" class="portal-btn portal-btn--primary portal-btn--sm">
+                <%= isCompanyProfile ? "+ Post Requirement" : "+ Add Waste Listing" %>
+            </a>
+        <% } %>
+    </div>
+
+    <% if (listings.length === 0) { %>
+        <div class="portal-empty">
+            <h3>No active listings yet</h3>
+            <p><%= isCompanyProfile ? "No active company waste requirements posted yet." : "No active agricultural waste listings posted yet." %></p>
+        </div>
+    <% } else { %>
+        <div class="my-listings-grid">
+            <% listings.forEach((item) => { %>
+                <article class="my-listing-card">
+                    <% if (!isCompanyProfile) { %>
+                        <div class="my-listing-card__media">
+                            <img src="<%= item.coverUrl || item.image || '/images/cat-sugarcane.jpg' %>" alt="<%= item.wastetype %>">
+                            <div class="my-listing-card__badges">
+                                <span class="status-badge status-badge--active"><%= item.status || 'ACTIVE' %></span>
+                            </div>
+                        </div>
+                    <% } %>
+                    <div class="my-listing-card__body">
+                        <div class="my-listing-card__head">
+                            <h3 class="my-listing-card__title"><%= isCompanyProfile ? item.wastetypeRequired : item.wastetype %></h3>
+                            <span class="my-listing-card__price">
+                                <%= isCompanyProfile
+                                    ? (item.offeredPrice ? '₹' + item.offeredPrice + '/kg' : 'Negotiable')
+                                    : ('₹' + (item.price || 0) + '/kg') %>
+                            </span>
+                        </div>
+                        <div class="my-listing-card__specs">
+                            <div>
+                                Quantity
+                                <strong><%= isCompanyProfile ? item.requiredQuantity : item.quantity %> kg</strong>
+                            </div>
+                            <div>
+                                Location
+                                <strong><%= item.location %></strong>
+                            </div>
+                        </div>
+                        <div class="my-listing-card__actions">
+                            <a href="/<%= isCompanyProfile ? 'companies' : 'farmers' %>/<%= item._id %>" class="portal-btn portal-btn--white portal-btn--sm">
+                                View Details &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            <% }) %>
+        </div>
+    <% } %>
 </section>
 
 <script>

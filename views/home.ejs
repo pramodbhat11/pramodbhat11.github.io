@@ -272,7 +272,95 @@
                 </div>
             </div>
         </section>
+
+        <%
+            const homeFaqs = [
+                {
+                    q: "What does WasteToWealth actually do?",
+                    a: "WasteToWealth connects farmers who produce agricultural residue (such as sugarcane bagasse, rice husk, wheat straw, coconut shells, and corn cobs) directly with companies that reuse it for bioenergy, composting, paper, and industrial raw materials."
+                },
+                {
+                    q: "How can farmers list their agricultural waste?",
+                    a: "Sign in with Google as a Farmer, open My Listings (or Add Waste Listing), enter your waste material, quantity in kg, price per kg, and pickup location, and upload up to 5 photos with a selected cover image."
+                },
+                {
+                    q: "How do companies find and purchase crop residue?",
+                    a: "Companies can browse active Farmer Listings, inspect full photo galleries and lot specs, and click Request to Buy to send an inquiry directly to the farmer—or post their own Company Requirements."
+                },
+                {
+                    q: "How do purchase requests, orders, and pickup tracking work?",
+                    a: "When a farmer accepts a company's purchase request, an order is created automatically. Both sides can coordinate in Messages and track order milestones from Accepted to Pickup Scheduled and Completed under My Orders."
+                },
+                {
+                    q: "Is my personal phone number or email kept private?",
+                    a: "Yes. Private contact details stay hidden on public listing pages by default and are shared only after a purchase request is accepted, or if you explicitly enable visibility in Account Settings."
+                },
+                {
+                    q: "Can farmers edit photos or mark a listing unavailable later?",
+                    a: "Yes. From My Listings, farmers can update prices or quantities, add or remove photos (up to 5 total), change the cover image, mark a listing as Unavailable, Reserved, or Sold, or reactivate it anytime."
+                },
+                {
+                    q: "Is WasteToWealth free to join and use?",
+                    a: "Yes. Registering with Google as a Farmer or Company, posting waste listings or requirements, sending purchase requests, and managing orders are completely free."
+                }
+            ];
+        %>
+
+        <section class="faq-section" id="faq" aria-label="Frequently Asked Questions">
+            <div class="faq-section__head">
+                <h2 class="faq-section__title">Frequently Asked Questions</h2>
+                <p class="faq-section__sub">Everything about WasteToWealth, in plain words.</p>
+            </div>
+
+            <div class="faq-list">
+                <% homeFaqs.forEach((item, idx) => { %>
+                    <article class="faq-item">
+                        <button
+                            type="button"
+                            class="faq-trigger"
+                            aria-expanded="false"
+                            aria-controls="faq-answer-<%= idx %>"
+                        >
+                            <span class="faq-trigger__question"><%= item.q %></span>
+                            <span class="faq-trigger__icon" aria-hidden="true">+</span>
+                        </button>
+                        <div id="faq-answer-<%= idx %>" class="faq-answer" hidden>
+                            <p><%= item.a %></p>
+                        </div>
+                    </article>
+                <% }) %>
+            </div>
+        </section>
     </main>
+
+    <script>
+        (function () {
+            const triggers = document.querySelectorAll(".faq-trigger");
+            triggers.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const panelId = btn.getAttribute("aria-controls");
+                    const panel = panelId ? document.getElementById(panelId) : null;
+                    if (!panel) return;
+                    const isOpen = btn.getAttribute("aria-expanded") === "true";
+
+                    // Accordion behavior: collapse other items, toggle clicked one
+                    triggers.forEach((otherBtn) => {
+                        const otherId = otherBtn.getAttribute("aria-controls");
+                        const otherPanel = otherId ? document.getElementById(otherId) : null;
+                        otherBtn.setAttribute("aria-expanded", "false");
+                        otherBtn.closest(".faq-item")?.classList.remove("is-open");
+                        if (otherPanel) otherPanel.hidden = true;
+                    });
+
+                    if (!isOpen) {
+                        btn.setAttribute("aria-expanded", "true");
+                        btn.closest(".faq-item")?.classList.add("is-open");
+                        panel.hidden = false;
+                    }
+                });
+            });
+        })();
+    </script>
 
     <footer class="home-footer">
         <div class="home-footer__inner">

@@ -39,11 +39,13 @@
             <%- include("partials/auth-alerts", { error, success, authHint: typeof authHint !== "undefined" ? authHint : null }) %>
 
             <div class="profile-chip">
-                <% if (currentUser && currentUser.picture) { %>
-                    <img class="profile-chip__avatar" src="<%= currentUser.picture %>" alt="Profile picture">
-                <% } else { %>
-                    <span class="profile-chip__avatar"><%= (currentUser && currentUser.name ? currentUser.name.charAt(0) : 'F').toUpperCase() %></span>
-                <% } %>
+                <%- include("partials/avatar", {
+                    picture: currentUser && currentUser.picture,
+                    alt: "Profile picture",
+                    initial: currentUser && currentUser.name ? currentUser.name : "F",
+                    imgClass: "profile-chip__avatar",
+                    fallbackClass: "profile-chip__avatar"
+                }) %>
                 <div class="profile-chip__meta">
                     <div class="profile-chip__name"><%= currentUser.name %></div>
                     <div class="profile-chip__email"><%= currentUser.email %></div>

@@ -24,15 +24,20 @@ const { getCanonicalBaseUrl, getSafeRedirectTarget } = require("./utils/appUrl")
 // Models
 const FarmersListing = require("./models/FarmersListing");
 const CompanyListing = require("./models/CompanyListing");
+const Notification = require("./models/Notification");
+const Request = require("./models/Request");
+const Chat = require("./models/Chat");
 
 // Routes
 const farmerRoutes = require("./routes/farmers");
 const companyRoutes = require("./routes/companies");
 const userRoutes = require("./routes/users");
-const aiRoutes = require("./routes/aiRoutes");
 const requestRoutes = require("./routes/requestRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const followRoutes = require("./routes/followRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
+const messageRoutes = require("./routes/messageRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
@@ -86,14 +91,23 @@ app.use(methodOverride("_method"));
 app.use(express.static(path.join(__dirname, "public")));
 app.use(requestCookies);
 
-// HTTPS enforcement in production using canonical APP_BASE_URL (never trusts raw Host header)
+// HTTPS & canonical apex-domain enforcement in production (never trusts raw Host header)
 app.use((req, res, next) => {
-  if (process.env.NODE_ENV === "production" && !req.secure && req.headers["x-forwarded-proto"] !== "https") {
-    if (req.method === "GET" || req.method === "HEAD") {
-      const targetPath = getSafeRedirectTarget(req, req.originalUrl, "/");
-      return res.redirect(301, `${getCanonicalBaseUrl()}${targetPath}`);
+  if (process.env.NODE_ENV === "production") {
+    const isHttps = req.secure || req.headers["x-forwarded-proto"] === "https";
+    const canonicalUrl = new URL(getCanonicalBaseUrl());
+    const reqHost = String(req.hostname || "").toLowerCase();
+    const isWwwVariant = reqHost === `www.${canonicalUrl.hostname.toLowerCase()}`;
+
+    if (!isHttps || isWwwVariant) {
+      if (req.method === "GET" || req.method === "HEAD") {
+        const targetPath = getSafeRedirectTarget(req, req.originalUrl, "/");
+        return res.redirect(301, `${getCanonicalBaseUrl()}${targetPath}`);
+      }
+      if (!isHttps) {
+        return res.status(400).send("HTTPS is required.");
+      }
     }
-    return res.status(400).send("HTTPS is required.");
   }
   next();
 });
@@ -126,7 +140,7 @@ require("./config/passport");
 app.use(passport.initialize());
 app.use(passport.session());
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.currentUser = req.user;
   res.locals.success = typeof req.flash === "function" ? req.flash("success") : [];
   res.locals.error = typeof req.flash === "function" ? req.flash("error") : [];
@@ -135,9 +149,71 @@ app.use((req, res, next) => {
     delete req.session.authHint;
   }
   res.locals.csrfToken = req.session ? req.session.csrfToken : "";
-  if (req.isAuthenticated && req.isAuthenticated()) {
+  res.locals.unreadNotificationsCount = 0;
+  res.locals.unreadMessagesCount = 0;
+  res.locals.pendingRequestsCount = 0;
+
+  if (req.isAuthenticated && req.isAuthenticated() && req.user) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    if (req.method === "GET" && !req.path.startsWith("/css") && !req.path.startsWith("/images") && !req.path.startsWith("/js")) {
+      try {
+        const userModel = req.user.constructor && req.user.constructor.modelName
+          ? req.user.constructor.modelName
+          : (req.user.companyName ? "CompanyLogin" : "FarmerLogin");
+
+        const [unreadNotifs, pendingReqs, activeReqs] = await Promise.all([
+          Notification.countDocuments({ userId: req.user._id, userModel, read: false }),
+          Request.countDocuments({ receiverId: req.user._id, status: "PENDING" }),
+          Request.find({
+            $or: [{ senderId: req.user._id }, { receiverId: req.user._id }],
+            status: { $in: ["PENDING", "COUNTER_OFFERED", "ACCEPTED"] }
+          }).select("_id")
+        ]);
+
+        let unreadMsgs = 0;
+        if (activeReqs.length > 0) {
+          unreadMsgs = await Chat.countDocuments({
+            requestId: { $in: activeReqs.map((r) => r._id) },
+            senderId: { $ne: req.user._id },
+            read: false
+          });
+        }
+
+        res.locals.unreadNotificationsCount = unreadNotifs;
+        res.locals.pendingRequestsCount = pendingReqs;
+        res.locals.unreadMessagesCount = unreadMsgs;
+      } catch (_) {
+        // Ignore badge count lookup errors
+      }
+    }
   }
+  next();
+});
+
+app.use((req, res, next) => {
+  const origRender = res.render.bind(res);
+  res.render = function safeRender(view, options, callback) {
+    if (res.headersSent) {
+      console.warn(`[RENDER-SKIP] Headers already sent before res.render("${view}") on ${req.method} ${req.originalUrl}`);
+      return;
+    }
+    if (typeof options === "function") {
+      return origRender(view, options);
+    }
+    if (typeof callback === "function") {
+      return origRender(view, options, callback);
+    }
+    return origRender(view, options, (err, html) => {
+      if (err) {
+        return next(err);
+      }
+      if (res.headersSent) {
+        console.warn(`[RENDER-SKIP] Headers sent while rendering "${view}" on ${req.method} ${req.originalUrl}`);
+        return;
+      }
+      return res.send(html);
+    });
+  };
   next();
 });
 
@@ -151,18 +227,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Rate limiting on auth, AI, and state-changing social/order endpoints
+// Rate limiting on auth and state-changing social/order endpoints
 const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 60,
   keyPrefix: "auth",
   message: "Too many authentication requests. Please wait a few minutes and try again."
-});
-const aiLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 25,
-  keyPrefix: "ai",
-  message: "Too many Crop AI requests. Please wait a few minutes and try again."
 });
 const apiMutationLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -172,17 +242,29 @@ const apiMutationLimiter = createRateLimiter({
 });
 
 app.use(["/auth", "/login", "/register", "/farmer/login", "/farmer/register", "/company/login", "/company/register"], authLimiter);
-app.use("/crop-info", (req, res, next) => (req.method === "POST" ? aiLimiter(req, res, next) : next()));
 app.use(["/request", "/order", "/follow", "/unfollow"], apiMutationLimiter);
 
 // Home Route
 app.get("/", async (req, res) => {
   try {
     const canViewListings = Boolean(req.isAuthenticated && req.isAuthenticated() && req.user && req.user.isProfileCompleted !== false);
+    const activeFarmerFilter = {
+      $and: [
+        { $or: [{ status: "ACTIVE" }, { status: { $exists: false } }] },
+        { quantity: { $gt: 0 } }
+      ]
+    };
+    const activeCompanyFilter = {
+      $and: [
+        { $or: [{ status: "ACTIVE" }, { status: { $exists: false } }] },
+        { requiredQuantity: { $gt: 0 } }
+      ]
+    };
+
     const [totalFarmers, totalCompanies, recentFarmerListings] = await Promise.all([
-      FarmersListing.countDocuments({}),
-      CompanyListing.countDocuments({}),
-      canViewListings ? FarmersListing.find({}).sort({ _id: -1 }).limit(3) : Promise.resolve([])
+      FarmersListing.countDocuments(activeFarmerFilter),
+      CompanyListing.countDocuments(activeCompanyFilter),
+      canViewListings ? FarmersListing.find(activeFarmerFilter).sort({ createdAt: -1, _id: -1 }).limit(3) : Promise.resolve([])
     ]);
 
     res.render("home", {
@@ -206,20 +288,24 @@ app.get("/", async (req, res) => {
 app.use("/", farmerRoutes);
 app.use("/", companyRoutes);
 app.use("/", userRoutes);
-app.use("/", aiRoutes);
 app.use("/", requestRoutes);
 app.use("/", orderRoutes);
 app.use("/", followRoutes);
+app.use("/", notificationRoutes);
+app.use("/", messageRoutes);
+app.use("/", aiRoutes);
 
 // 404 fallback
 app.use((req, res) => {
   if (req.accepts("json") && !req.accepts("html")) {
     return res.status(404).json({ error: "Not found" });
   }
-  if (typeof req.flash === "function") {
-    req.flash("error", "The requested page was not found.");
-  }
-  return res.status(404).redirect("/");
+  return res.status(404).render("error", {
+    statusCode: 404,
+    title: "Page Not Found",
+    message: "The page you requested does not exist or may have been moved.",
+    currentUser: req.user || null
+  });
 });
 
 // Safe global error handler
@@ -240,12 +326,12 @@ app.use((err, req, res, next) => {
     return res.status(statusCode).json({ error: safeMessage });
   }
 
-  if (typeof req.flash === "function") {
-    req.flash("error", safeMessage);
-    return res.status(statusCode).redirect("/");
-  }
-
-  return res.status(statusCode).send(safeMessage);
+  return res.status(statusCode).render("error", {
+    statusCode,
+    title: statusCode === 403 ? "Access Denied" : (statusCode === 404 ? "Page Not Found" : "Something Went Wrong"),
+    message: safeMessage,
+    currentUser: req.user || null
+  });
 });
 
 const port = Number(process.env.PORT || 8080);

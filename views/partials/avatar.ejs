@@ -1,0 +1,21 @@
+<%
+    const avatarAlt = typeof alt === "string" && alt.trim() ? alt.trim() : "User";
+    const avatarInitial = (typeof initial === "string" && initial.trim())
+        ? initial.trim().charAt(0).toUpperCase()
+        : avatarAlt.charAt(0).toUpperCase();
+    const hasPicture = Boolean(typeof picture === "string" && picture.trim());
+    const imgCls = typeof imgClass === "string" ? imgClass : "";
+    const spanCls = typeof fallbackClass === "string" ? fallbackClass : "";
+%>
+<% if (hasPicture) { %>
+    <img
+        <% if (imgCls) { %>class="<%= imgCls %>"<% } %>
+        src="<%= picture %>"
+        alt="<%= avatarAlt %>"
+        referrerpolicy="no-referrer"
+        onerror="this.style.display='none'; if (this.nextElementSibling) { this.nextElementSibling.style.display = ''; }"
+    >
+    <span <% if (spanCls) { %>class="<%= spanCls %>"<% } %> style="display: none;"><%= avatarInitial %></span>
+<% } else { %>
+    <span <% if (spanCls) { %>class="<%= spanCls %>"<% } %>><%= avatarInitial %></span>
+<% } %>

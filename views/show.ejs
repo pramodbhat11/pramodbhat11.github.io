@@ -3,85 +3,269 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= listing.farmerName %> - Waste Listing | WasteToWealth</title>
+    <title><%= listing.wastetype %> - Waste Listing | WasteToWealth</title>
     <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
     <link rel="stylesheet" href="/css/home.css">
     <link rel="stylesheet" href="/css/listings.css">
     <link rel="stylesheet" href="/css/show.css">
+    <link rel="stylesheet" href="/css/portal.css">
 </head>
 <body class="home-page">
     <%- include("partials/navbar", { activePage: "farmers", currentUser, csrfToken }) %>
 
+    <%
+        const photos = (typeof galleryImages !== "undefined" && Array.isArray(galleryImages) && galleryImages.length > 0)
+            ? galleryImages
+            : [{ url: listing.image || "/images/cat-sugarcane.jpg", name: listing.wastetype, isCover: true }];
+        const initialSlideIndex = Math.max(0, photos.findIndex((p) => p.isCover));
+        const totalValue = (Number(listing.price) || 0) * (Number(listing.quantity) || 0);
+        const st = typeof listingStatus !== "undefined" ? listingStatus : (listing.status || "ACTIVE");
+        const stClass = st === "ACTIVE" ? "active" : (st === "RESERVED" ? "reserved" : (st === "SOLD" ? "sold" : (st === "INACTIVE" ? "inactive" : "pending")));
+        const availableQty = Number(listing.quantity) || 0;
+        const isAvailableForRequest = (st === "ACTIVE" || st === "PENDING") && availableQty > 0;
+    %>
+
     <main class="detail-main">
         <div class="detail-breadcrumb">
-            <a href="/farmers" class="back-pill">
+            <a href="<%= isOwner ? '/farmers/my-listings' : '/farmers' %>" class="back-pill">
                 <span aria-hidden="true">&larr;</span>
-                <span>Back to Farmer Listings</span>
+                <span><%= isOwner ? "Back to My Listings" : "Back to Farmer Listings" %></span>
             </a>
         </div>
 
         <section class="detail-card" aria-label="Waste Listing Details">
             <div class="detail-card__header">
                 <div>
-                    <div class="detail-card__eyebrow">Farmer Waste Lot</div>
+                    <div class="detail-card__eyebrow">
+                        Farmer Waste Lot &middot;
+                        <span class="status-badge status-badge--<%= stClass %>" style="vertical-align: middle;"><%= st %></span>
+                    </div>
                     <h1 class="detail-card__title"><%= listing.wastetype %></h1>
-                    <p class="detail-card__subtitle">Listed by <strong><%= listing.farmerName %></strong> &middot; <%= listing.location %></p>
+                    <p class="detail-card__subtitle">
+                        Listed by
+                        <% if (listingOwner) { %>
+                            <a href="/profile/<%= listingOwner._id %>?type=FarmerLogin" style="color: #86efac; text-decoration: none; font-weight: 600;"><%= listing.farmerName %></a>
+                        <% } else { %>
+                            <strong><%= listing.farmerName %></strong>
+                        <% } %>
+                        &middot; <%= listing.location %>
+                        <% if (listing.createdAt) { %>
+                            &middot; Posted <%= new Date(listing.createdAt).toLocaleDateString() %>
+                        <% } %>
+                    </p>
                 </div>
 
                 <div class="detail-price-box">
-                    <span class="detail-price-box__label">Unit Price</span>
+                    <span class="detail-price-box__label">Price per kg</span>
                     <span class="detail-price-box__value">&#8377;<%= listing.price || 0 %>/kg</span>
-                    <span class="detail-price-box__sub">Total: &#8377;<%= (listing.price || 0) * (listing.quantity || 0) %></span>
+                    <span class="detail-price-box__sub">Est. Total: &#8377;<%= totalValue.toLocaleString('en-IN') %></span>
                 </div>
             </div>
 
             <div class="detail-card__body">
                 <div class="detail-split">
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <div class="detail-item__label">Farm Owner</div>
-                            <p class="detail-item__value"><%= listing.farmerName %></p>
+                    <div>
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <div class="detail-item__label">Farmer</div>
+                                <p class="detail-item__value">
+                                    <% if (listingOwner) { %>
+                                        <a href="/profile/<%= listingOwner._id %>?type=FarmerLogin" style="color: #86efac; text-decoration: none;"><%= listing.farmerName %></a>
+                                    <% } else { %>
+                                        <%= listing.farmerName %>
+                                    <% } %>
+                                </p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Waste Material</div>
+                                <p class="detail-item__value"><%= listing.wastetype %></p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Available Quantity</div>
+                                <p class="detail-item__value"><%= listing.quantity %> kg</p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Total Estimated Value</div>
+                                <p class="detail-item__value detail-item__value--accent">&#8377;<%= totalValue.toLocaleString('en-IN') %></p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Location</div>
+                                <p class="detail-item__value"><%= listing.location %></p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Availability Status</div>
+                                <p class="detail-item__value"><%= st %></p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Date Posted</div>
+                                <p class="detail-item__value"><%= listing.createdAt ? new Date(listing.createdAt).toLocaleDateString() : "N/A" %></p>
+                            </div>
+
+                            <div class="detail-item">
+                                <div class="detail-item__label">Contact Visibility</div>
+                                <p class="detail-item__value">
+                                    <% if (visibleContact && (visibleContact.phone || visibleContact.email)) { %>
+                                        <%= visibleContact.phone || visibleContact.email %>
+                                    <% } else { %>
+                                        Protected (shared after request accepted)
+                                    <% } %>
+                                </p>
+                            </div>
+
+                            <div class="detail-item detail-item--wide">
+                                <div class="detail-item__label">Description</div>
+                                <p class="detail-item__value"><%= listing.description || "Fresh agricultural waste lot ready for industrial sourcing and sustainable processing." %></p>
+                            </div>
                         </div>
 
-                        <div class="detail-item">
-                            <div class="detail-item__label">Waste Type</div>
-                            <p class="detail-item__value"><%= listing.wastetype %></p>
-                        </div>
-
-                        <div class="detail-item">
-                            <div class="detail-item__label">Quantity</div>
-                            <p class="detail-item__value"><%= listing.quantity %> kg</p>
-                        </div>
-
-                        <div class="detail-item">
-                            <div class="detail-item__label">Total Value</div>
-                            <p class="detail-item__value detail-item__value--accent">&#8377;<%= (listing.price || 0) * (listing.quantity || 0) %></p>
-                        </div>
-
-                        <div class="detail-item">
-                            <div class="detail-item__label">Location</div>
-                            <p class="detail-item__value"><%= listing.location %></p>
-                        </div>
-
-                        <div class="detail-item">
-                            <div class="detail-item__label">Contact Phone</div>
-                            <p class="detail-item__value"><%= listing.contactPhone || "Not provided" %></p>
-                        </div>
-
-                        <div class="detail-item detail-item--wide">
-                            <div class="detail-item__label">Email</div>
-                            <p class="detail-item__value"><%= listing.email %></p>
-                        </div>
+                        <% if (!isOwner && currentUser && listingOwner) {
+                            const isCompanyBuyer = Boolean(currentUser.constructor && currentUser.constructor.modelName === "CompanyLogin");
+                        %>
+                            <div class="buy-request-panel">
+                                <% if (connectionStatus === "ACCEPTED" && existingRequest) { %>
+                                    <% const confirmedQty = existingRequest.acceptedQuantity || existingRequest.requestedQuantity; %>
+                                    <div style="color: #86efac; font-weight: 600;">
+                                        Purchase request accepted<%= confirmedQty ? ` (${confirmedQty} kg)` : '' %>! Coordinate pickup and payment directly.
+                                    </div>
+                                    <div class="buy-request-panel__row">
+                                        <a href="/order/<%= existingRequest._id %>" class="btn-buy-pill">Track Order &rarr;</a>
+                                        <a href="/messages/<%= existingRequest._id %>" class="portal-btn portal-btn--outline">Message Farmer</a>
+                                    </div>
+                                <% } else if (connectionStatus === "COUNTER_OFFERED" && existingRequest) { %>
+                                    <div style="color: #bfdbfe; font-weight: 600;">
+                                        Farmer sent a counter-offer<%= existingRequest.counterOffer && existingRequest.counterOffer.quantity ? `: ${existingRequest.counterOffer.quantity} kg` : '' %><%= existingRequest.counterOffer && existingRequest.counterOffer.pricePerKg !== undefined ? ` at ₹${existingRequest.counterOffer.pricePerKg}/kg` : '' %>.
+                                    </div>
+                                    <div class="buy-request-panel__row">
+                                        <a href="/requests/sent" class="btn-buy-pill">Review Counter-Offer &rarr;</a>
+                                        <a href="/messages/<%= existingRequest._id %>" class="portal-btn portal-btn--outline">Open Conversation</a>
+                                    </div>
+                                <% } else if (connectionStatus === "PENDING" && existingRequest) { %>
+                                    <div style="color: #fde68a; font-weight: 600;">
+                                        Your Request to Buy<%= existingRequest.requestedQuantity ? ` (${existingRequest.requestedQuantity} kg)` : '' %> is pending farmer review.
+                                    </div>
+                                    <div class="buy-request-panel__row">
+                                        <a href="/messages/<%= existingRequest._id %>" class="portal-btn portal-btn--outline">Open Conversation</a>
+                                        <a href="/requests/sent" class="portal-btn portal-btn--white">View Sent Requests</a>
+                                    </div>
+                                <% } else if (!isCompanyBuyer) { %>
+                                    <div style="color: #cbd5e1; font-size: 0.9rem;">
+                                        Only verified <strong>Company</strong> accounts can send purchase requests for farmer waste lots.
+                                    </div>
+                                <% } else if (isAvailableForRequest) { %>
+                                    <div style="font-weight: 700; color: #f3faf5;">Send Purchase Request</div>
+                                    <div class="buy-request-grid">
+                                        <div class="buy-request-qty-wrap">
+                                            <label for="buyRequestQuantity" class="buy-request-qty-label">Requested Qty (kg) &middot; Max <%= availableQty %> kg</label>
+                                            <input
+                                                type="number"
+                                                id="buyRequestQuantity"
+                                                class="buy-request-input"
+                                                min="<%= availableQty >= 1 ? 1 : 0.01 %>"
+                                                max="<%= availableQty %>"
+                                                step="any"
+                                                value="<%= availableQty %>"
+                                                required
+                                            >
+                                        </div>
+                                        <div class="buy-request-qty-wrap">
+                                            <label for="buyRequestPrice" class="buy-request-qty-label">Offered Price (&#8377;/kg)</label>
+                                            <input
+                                                type="number"
+                                                id="buyRequestPrice"
+                                                class="buy-request-input"
+                                                min="0"
+                                                step="0.5"
+                                                value="<%= listing.price || 0 %>"
+                                                required
+                                            >
+                                        </div>
+                                        <div class="buy-request-qty-wrap">
+                                            <label for="buyRequestLocation" class="buy-request-qty-label">Delivery Location</label>
+                                            <input
+                                                type="text"
+                                                id="buyRequestLocation"
+                                                class="buy-request-input"
+                                                value="<%= currentUser.address || (currentUser.location && currentUser.location.district ? currentUser.location.district : '') %>"
+                                                placeholder="City / Factory address"
+                                                maxlength="300"
+                                            >
+                                        </div>
+                                        <div class="buy-request-qty-wrap">
+                                            <label for="buyRequestDate" class="buy-request-qty-label">Preferred Delivery Date</label>
+                                            <input
+                                                type="date"
+                                                id="buyRequestDate"
+                                                class="buy-request-input"
+                                            >
+                                        </div>
+                                    </div>
+                                    <div class="buy-request-total">
+                                        <span>Estimated Total Amount</span>
+                                        <strong id="buyRequestTotalPreview">&#8377;<%= ((Number(listing.price) || 0) * availableQty).toLocaleString('en-IN') %></strong>
+                                    </div>
+                                    <div class="buy-request-panel__row">
+                                        <input
+                                            type="text"
+                                            id="buyRequestMessage"
+                                            class="buy-request-input"
+                                            placeholder="Message to farmer (quality notes, pickup schedule...)"
+                                            maxlength="400"
+                                        >
+                                        <button type="button" id="requestBuyBtn" class="btn-buy-pill">
+                                            Request to Buy
+                                        </button>
+                                    </div>
+                                    <div id="buyRequestFeedback" style="font-size: 0.85rem;" hidden></div>
+                                <% } else { %>
+                                    <div style="color: #cbd5e1;">
+                                        <% if (availableQty <= 0) { %>
+                                            This listing has <strong>0 kg</strong> remaining and is not accepting new requests.
+                                        <% } else { %>
+                                            This listing is currently marked <strong><%= st %></strong> and is not accepting new requests.
+                                        <% } %>
+                                    </div>
+                                <% } %>
+                            </div>
+                        <% } %>
                     </div>
 
-                    <div class="detail-photo-frame">
-                        <img src="<%= listing.image || '/images/cat-sugarcane.jpg' %>" alt="<%= listing.wastetype %>">
+                    <div class="detail-gallery" id="listingGallery">
+                        <div class="detail-gallery__stage">
+                            <img id="galleryMainImg" src="<%= photos[initialSlideIndex].url %>" alt="<%= listing.wastetype %>">
+                            <% if (photos.length > 1) { %>
+                                <button type="button" id="galleryPrevBtn" class="gallery-nav-btn gallery-nav-btn--prev" aria-label="Previous photo">&lsaquo;</button>
+                                <button type="button" id="galleryNextBtn" class="gallery-nav-btn gallery-nav-btn--next" aria-label="Next photo">&rsaquo;</button>
+                                <span id="galleryCounter" class="gallery-counter"><%= initialSlideIndex + 1 %> / <%= photos.length %></span>
+                            <% } %>
+                        </div>
+
+                        <% if (photos.length > 1) { %>
+                            <div class="detail-gallery__thumbs" role="tablist" aria-label="Listing photo thumbnails">
+                                <% photos.forEach((photo, idx) => { %>
+                                    <button
+                                        type="button"
+                                        class="gallery-thumb <%= idx === initialSlideIndex ? 'is-active' : '' %>"
+                                        data-slide-index="<%= idx %>"
+                                        aria-label="View photo <%= idx + 1 %>"
+                                    >
+                                        <img src="<%= photo.url %>" alt="<%= listing.wastetype %> photo <%= idx + 1 %>">
+                                    </button>
+                                <% }) %>
+                            </div>
+                        <% } %>
                     </div>
                 </div>
 
-                <% if (currentUser && currentUser.email === listing.email) { %>
+                <% if (isOwner) { %>
                     <div class="detail-actions">
                         <a href="/farmers/<%= listing._id %>/edit" class="btn-edit-pill">Edit Listing</a>
+                        <a href="/farmers/<%= listing._id %>/requests" class="portal-btn portal-btn--outline">View Purchase Requests</a>
                         <form action="/farmers/<%= listing._id %>?_method=DELETE" method="POST" style="margin: 0;">
                             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                             <button type="submit" class="btn-delete-pill" onclick="return confirm('Are you sure you want to delete this listing?')">Delete Listing</button>
@@ -101,7 +285,7 @@
                     <% similarListings.forEach(item => { %>
                         <article class="waste-card">
                             <div class="waste-card__media">
-                                <img src="<%= item.image || '/images/cat-sugarcane.jpg' %>" alt="<%= item.wastetype %>" class="waste-card__img">
+                                <img src="<%= item.coverImage || item.image || '/images/cat-sugarcane.jpg' %>" alt="<%= item.wastetype %>" class="waste-card__img">
                                 <span class="waste-card__qty"><%= item.quantity %> kg</span>
                             </div>
                             <div class="waste-card__body">
@@ -163,12 +347,6 @@
                     <% }) %>
                 </div>
             </section>
-        <% } else if (matchingCompanies && matchingCompanies.length === 0) { %>
-            <section class="empty-state">
-                <h2>No Matching Company Requirements Found</h2>
-                <p>There are currently no companies looking for <%= listing.wastetype %>. Check back later or explore all company requirements.</p>
-                <a href="/companies" class="waste-card__cta">Browse Company Listings</a>
-            </section>
         <% } %>
     </main>
 
@@ -182,5 +360,127 @@
             </div>
         </div>
     </footer>
+
+    <script id="galleryDataJson" type="application/json"><%- JSON.stringify(photos.map((p) => p.url)) %></script>
+    <script>
+        (function () {
+            let slides = [];
+            try {
+                slides = JSON.parse(document.getElementById("galleryDataJson").textContent || "[]");
+            } catch (_) {
+                slides = [];
+            }
+            let activeIdx = <%= initialSlideIndex %>;
+            const mainImg = document.getElementById("galleryMainImg");
+            const counter = document.getElementById("galleryCounter");
+            const thumbs = Array.from(document.querySelectorAll(".gallery-thumb"));
+
+            function showSlide(idx) {
+                if (!slides.length || !mainImg) return;
+                activeIdx = (idx + slides.length) % slides.length;
+                mainImg.src = slides[activeIdx];
+                if (counter) counter.textContent = `${activeIdx + 1} / ${slides.length}`;
+                thumbs.forEach((btn, i) => btn.classList.toggle("is-active", i === activeIdx));
+            }
+
+            const prevBtn = document.getElementById("galleryPrevBtn");
+            const nextBtn = document.getElementById("galleryNextBtn");
+            if (prevBtn) prevBtn.addEventListener("click", () => showSlide(activeIdx - 1));
+            if (nextBtn) nextBtn.addEventListener("click", () => showSlide(activeIdx + 1));
+            thumbs.forEach((btn) => {
+                btn.addEventListener("click", () => showSlide(Number(btn.dataset.slideIndex) || 0));
+            });
+
+            const buyBtn = document.getElementById("requestBuyBtn");
+            const qtyInput = document.getElementById("buyRequestQuantity");
+            const priceInput = document.getElementById("buyRequestPrice");
+            const totalPreview = document.getElementById("buyRequestTotalPreview");
+
+            function updateTotalPreview() {
+                if (!totalPreview || !qtyInput || !priceInput) return;
+                const q = Number(qtyInput.value) || 0;
+                const p = Number(priceInput.value) || 0;
+                const total = Math.max(0, Math.round(q * p * 100) / 100);
+                totalPreview.textContent = "₹" + total.toLocaleString("en-IN");
+            }
+            if (qtyInput) qtyInput.addEventListener("input", updateTotalPreview);
+            if (priceInput) priceInput.addEventListener("input", updateTotalPreview);
+
+            if (buyBtn) {
+                buyBtn.addEventListener("click", async () => {
+                    const msgInput = document.getElementById("buyRequestMessage");
+                    const locInput = document.getElementById("buyRequestLocation");
+                    const dateInput = document.getElementById("buyRequestDate");
+                    const feedback = document.getElementById("buyRequestFeedback");
+                    const maxQty = <%= availableQty %>;
+                    const requestedQuantity = qtyInput ? Number(qtyInput.value) : maxQty;
+                    const offeredPrice = priceInput ? Number(priceInput.value) : <%= Number(listing.price) || 0 %>;
+
+                    if (!Number.isFinite(requestedQuantity) || requestedQuantity <= 0 || requestedQuantity > maxQty) {
+                        if (feedback) {
+                            feedback.hidden = false;
+                            feedback.style.color = "#fecaca";
+                            feedback.textContent = `Please enter a valid quantity between 0.01 and ${maxQty} kg.`;
+                        }
+                        return;
+                    }
+                    if (!Number.isFinite(offeredPrice) || offeredPrice < 0) {
+                        if (feedback) {
+                            feedback.hidden = false;
+                            feedback.style.color = "#fecaca";
+                            feedback.textContent = "Please enter a valid offered price per kg (0 or higher).";
+                        }
+                        return;
+                    }
+
+                    buyBtn.disabled = true;
+                    buyBtn.textContent = "Sending Request...";
+                    if (feedback) feedback.hidden = true;
+
+                    try {
+                        const res = await fetch("/request/create", {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "X-CSRF-Token": "<%= csrfToken %>"
+                            },
+                            body: JSON.stringify({
+                                receiverId: "<%= listingOwner ? listingOwner._id : '' %>",
+                                receiverModel: "FarmerLogin",
+                                listingId: "<%= listing._id %>",
+                                listingModel: "FarmersListing",
+                                requestedQuantity,
+                                offeredPrice,
+                                deliveryLocation: locInput ? locInput.value.trim() : "",
+                                preferredDeliveryDate: dateInput ? dateInput.value : "",
+                                message: msgInput ? msgInput.value.trim() : ""
+                            })
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                            window.location.reload();
+                        } else {
+                            buyBtn.disabled = false;
+                            buyBtn.textContent = "Request to Buy";
+                            if (feedback) {
+                                feedback.hidden = false;
+                                feedback.style.color = "#fecaca";
+                                feedback.textContent = data.error || "Unable to send purchase request.";
+                            }
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        buyBtn.disabled = false;
+                        buyBtn.textContent = "Request to Buy";
+                        if (feedback) {
+                            feedback.hidden = false;
+                            feedback.style.color = "#fecaca";
+                            feedback.textContent = "Network error while sending request.";
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 </html>

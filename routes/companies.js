@@ -1,9 +1,11 @@
 const express = require("express");
+const mongoose = require("mongoose");
 const router = express.Router();
 const CompanyListing = require("../models/CompanyListing");
 const CompanyLogin = require("../models/companylogin");
 const FarmersListing = require("../models/FarmersListing");
 const FarmerLogin = require("../models/farmerlogin");
+const Request = require("../models/Request");
 const { companyAuth, isLoggedIn } = require("../middleware");
 const { requireCsrf } = require("../middleware/csrf");
 const {
@@ -11,6 +13,23 @@ const {
     syncRoleRegistration
 } = require("../utils/authUser");
 const { acquireSubmissionToken, issueSubmissionToken } = require("../utils/submissionGuard");
+const { getVisibleContact } = require("../utils/profileMetrics");
+
+const ALLOWED_COMPANY_STATUSES = new Set(["ACTIVE", "INACTIVE", "FULFILLED"]);
+const ACTIVE_COMPANY_FILTER = {
+    $or: [{ status: "ACTIVE" }, { status: { $exists: false } }]
+};
+
+function isCompanyListingOwner(listing, user) {
+    if (!listing || !user) return false;
+    if (listing.companyId && user._id && listing.companyId.toString() === user._id.toString()) {
+        return true;
+    }
+    if (listing.contactEmail && user.email && listing.contactEmail.toLowerCase() === user.email.toLowerCase()) {
+        return true;
+    }
+    return false;
+}
 
 function escapeRegex(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -132,16 +151,65 @@ router.post("/company/register/complete", requireCsrf, async (req, res) => {
 
 // ================= LISTING ROUTES =================
 
+async function renderMarketplaceCompanyListings(req, res) {
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const locationFilter = typeof req.query.location === "string" ? req.query.location.trim() : "";
+    const sortKey = typeof req.query.sort === "string" ? req.query.sort : "newest";
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(48, Math.max(6, parseInt(req.query.limit, 10) || 24));
+
+    const andClauses = [
+        { $or: [{ status: "ACTIVE" }, { status: { $exists: false } }] },
+        { requiredQuantity: { $gt: 0 } }
+    ];
+    if (search) {
+        const safeSearch = escapeRegex(search);
+        andClauses.push({
+            $or: [
+                { wastetypeRequired: { $regex: safeSearch, $options: "i" } },
+                { location: { $regex: safeSearch, $options: "i" } },
+                { companyName: { $regex: safeSearch, $options: "i" } }
+            ]
+        });
+    }
+    if (locationFilter) {
+        andClauses.push({ location: { $regex: escapeRegex(locationFilter), $options: "i" } });
+    }
+
+    const query = { $and: andClauses };
+    const sortMap = {
+        oldest: { createdAt: 1 },
+        price_desc: { offeredPrice: -1, createdAt: -1 },
+        qty_desc: { requiredQuantity: -1, createdAt: -1 },
+        newest: { createdAt: -1 }
+    };
+    const sortObj = sortMap[sortKey] || sortMap.newest;
+
+    const totalCount = await CompanyListing.countDocuments(query);
+    const totalPages = Math.max(1, Math.ceil(totalCount / limit));
+    const safePage = Math.min(page, totalPages);
+
+    const listings = await CompanyListing.find(query)
+        .sort(sortObj)
+        .skip((safePage - 1) * limit)
+        .limit(limit);
+
+    return res.render("indexcompany", {
+        allListings: listings,
+        currentUser: req.user,
+        search,
+        locationFilter,
+        sort: sortKey,
+        page: safePage,
+        totalPages,
+        totalCount
+    });
+}
+
 // Listings (All - requires login)
 router.get("/companies/all", isLoggedIn, async (req, res) => {
     try {
-        const { search } = req.query;
-        let query = {};
-        if (search && typeof search === "string") {
-            query.wastetypeRequired = { $regex: escapeRegex(search), $options: "i" };
-        }
-        const listings = await CompanyListing.find(query);
-        res.render("indexcompany", { allListings: listings, currentUser: req.user, search });
+        return await renderMarketplaceCompanyListings(req, res);
     } catch (err) {
         console.error("Error fetching company listings:", err);
         res.redirect("/");
@@ -151,17 +219,7 @@ router.get("/companies/all", isLoggedIn, async (req, res) => {
 // Company listings (requires login)
 router.get("/company/listings", isLoggedIn, async (req, res) => {
     try {
-        const { search } = req.query;
-        let query = {};
-        if (search && typeof search === "string") {
-            query.wastetypeRequired = { $regex: escapeRegex(search), $options: "i" };
-        }
-        const listings = await CompanyListing.find(query);
-        let suggestedListings = [];
-        if (listings.length === 0 && search) {
-            suggestedListings = await CompanyListing.find({}).sort({ createdAt: -1 }).limit(3);
-        }
-        res.render("indexcompany", { allListings: listings, currentUser: req.user, search, suggestedListings });
+        return await renderMarketplaceCompanyListings(req, res);
     } catch (err) {
         console.error("Error fetching company listings:", err);
         res.redirect("/");
@@ -171,16 +229,73 @@ router.get("/company/listings", isLoggedIn, async (req, res) => {
 // Restricted Listings (Logged in)
 router.get("/companies", isLoggedIn, async (req, res) => {
     try {
-        const { search } = req.query;
-        let query = {};
-        if (search && typeof search === "string") {
-            query.wastetypeRequired = { $regex: escapeRegex(search), $options: "i" };
-        }
-        const listings = await CompanyListing.find(query);
-        res.render("indexcompany", { allListings: listings, currentUser: req.user, search });
+        return await renderMarketplaceCompanyListings(req, res);
     } catch (err) {
         console.error("Error fetching company listings:", err);
         res.redirect("/");
+    }
+});
+
+// Dedicated Company Requirements Management Page
+router.get("/companies/my-requirements", companyAuth, async (req, res) => {
+    try {
+        const ownerEmail = String(req.user.email || "").toLowerCase();
+        const allOwned = await CompanyListing.find({
+            $or: [{ companyId: req.user._id }, { contactEmail: ownerEmail }]
+        }).sort({ createdAt: -1 });
+
+        const listingIds = allOwned.map((item) => item._id);
+        const requests = listingIds.length
+            ? await Request.find({ listingId: { $in: listingIds } }).select("listingId status")
+            : [];
+
+        const reqStatsMap = new Map();
+        for (const r of requests) {
+            const key = r.listingId.toString();
+            const cur = reqStatsMap.get(key) || { total: 0, pending: 0 };
+            cur.total += 1;
+            if (r.status === "PENDING") cur.pending += 1;
+            reqStatsMap.set(key, cur);
+        }
+
+        const counts = { ALL: allOwned.length, ACTIVE: 0, INACTIVE: 0, FULFILLED: 0 };
+        const enriched = allOwned.map((doc) => {
+            const status = doc.status && ALLOWED_COMPANY_STATUSES.has(doc.status) ? doc.status : "ACTIVE";
+            counts[status] = (counts[status] || 0) + 1;
+            const stats = reqStatsMap.get(doc._id.toString()) || { total: 0, pending: 0 };
+            const obj = doc.toObject();
+            obj.status = status;
+            obj.requestCount = stats.total;
+            obj.pendingRequestCount = stats.pending;
+            return obj;
+        });
+
+        const statusFilter = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "ALL";
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        let filtered = enriched;
+
+        if (statusFilter !== "ALL" && ALLOWED_COMPANY_STATUSES.has(statusFilter)) {
+            filtered = filtered.filter((item) => item.status === statusFilter);
+        }
+        if (search) {
+            const needle = search.toLowerCase();
+            filtered = filtered.filter((item) =>
+                String(item.wastetypeRequired || "").toLowerCase().includes(needle) ||
+                String(item.location || "").toLowerCase().includes(needle)
+            );
+        }
+
+        res.render("company-my-requirements", {
+            currentUser: req.user,
+            listings: filtered,
+            counts,
+            statusFilter,
+            search
+        });
+    } catch (err) {
+        console.error("Company my-requirements error:", err);
+        req.flash("error", "Unable to load company requirements.");
+        res.redirect("/dashboard");
     }
 });
 
@@ -195,77 +310,102 @@ router.post("/companies", companyAuth, requireCsrf, async (req, res) => {
     const guard = acquireSubmissionToken(req, "company-listing", req.body._submissionToken);
     if (!guard.ok) {
         req.flash("success", "Your requirement has already been submitted.");
-        return saveSessionAndRedirect(req, res, "/companies");
+        return saveSessionAndRedirect(req, res, "/companies/my-requirements");
     }
 
     try {
         const { wastetypeRequired, requiredQuantity, offeredPrice, location, contactPhone, description } = req.body;
+        const safeWaste = typeof wastetypeRequired === "string" ? wastetypeRequired.trim().slice(0, 120) : "";
+        const safeLocation = typeof location === "string" ? location.trim().slice(0, 200) : "";
+        const parsedQty = Number(requiredQuantity);
+        const hasPrice = offeredPrice !== undefined && offeredPrice !== null && String(offeredPrice).trim() !== "";
+        const parsedPrice = hasPrice ? Number(offeredPrice) : undefined;
+        const cleanPhone = typeof contactPhone === "string" && contactPhone.trim()
+            ? contactPhone.replace(/[\s\-()]/g, "").trim()
+            : String(req.user.contactNumber || "").replace(/[\s\-()]/g, "").trim();
+
+        if (!safeWaste || !safeLocation || !Number.isFinite(parsedQty) || parsedQty <= 0 ||
+            (hasPrice && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) ||
+            !/^\+?\d{10,15}$/.test(cleanPhone)) {
+            guard.restore();
+            req.flash("error", "Please provide valid waste type, required quantity (> 0), location, and a 10-15 digit phone number.");
+            return saveSessionAndRedirect(req, res, "/companies/new");
+        }
 
         const newListing = new CompanyListing({
+            companyId: req.user._id,
             companyName: req.user.companyName || req.user.name,
-            wastetypeRequired,
-            requiredQuantity,
-            offeredPrice,
-            location,
-            contactEmail: req.user.email,
-            contactPhone: contactPhone || req.user.contactNumber,
-            description
+            wastetypeRequired: safeWaste,
+            requiredQuantity: parsedQty,
+            offeredPrice: parsedPrice,
+            location: safeLocation,
+            contactEmail: String(req.user.email || "").toLowerCase(),
+            contactPhone: cleanPhone,
+            description: typeof description === "string" ? description.trim().slice(0, 1000) : "",
+            status: "ACTIVE"
         });
 
         await newListing.save();
-        req.flash("success", "Company listing created successfully!");
-        return saveSessionAndRedirect(req, res, "/companies");
+        req.flash("success", "Company requirement created successfully!");
+        return saveSessionAndRedirect(req, res, "/companies/my-requirements");
     } catch (error) {
         console.error("Error creating company listing:", error);
+        guard.restore();
         req.flash("error", "Error creating listing.");
         return saveSessionAndRedirect(req, res, "/companies/new");
-    } finally {
-        guard.release();
     }
 });
 
-// Match Logic Route
-router.get("/companies/match/:id", isLoggedIn, async (req, res) => {
+// Update Company Requirement Status
+router.post("/companies/:id/status", companyAuth, requireCsrf, async (req, res) => {
     try {
-        const currentListing = await CompanyListing.findById(req.params.id);
-
-        if (!currentListing) {
-            req.flash("error", "Listing not found");
-            return res.redirect("/companies");
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            req.flash("error", "Requirement not found.");
+            return res.redirect("/companies/my-requirements");
         }
-
-        const safeWaste = escapeRegex(currentListing.wastetypeRequired);
-        const safeLoc = escapeRegex(currentListing.location);
-
-        const similarListings = await CompanyListing.find({
-            _id: { $ne: currentListing._id },
-            wastetypeRequired: { $regex: new RegExp(safeWaste, "i") },
-            location: { $regex: new RegExp(safeLoc, "i") }
-        }).limit(5);
-
-        let finalSimilarListings = similarListings;
-        if (similarListings.length === 0) {
-            finalSimilarListings = await CompanyListing.find({
-                _id: { $ne: currentListing._id },
-                wastetypeRequired: { $regex: new RegExp(safeWaste, "i") }
-            }).limit(5);
+        const listing = await CompanyListing.findById(req.params.id);
+        if (!listing) {
+            req.flash("error", "Requirement not found.");
+            return res.redirect("/companies/my-requirements");
         }
-
-        res.render("showcompany", {
-            listing: currentListing,
-            currentUser: req.user,
-            similarListings: finalSimilarListings
-        });
+        if (!isCompanyListingOwner(listing, req.user)) {
+            req.flash("error", "You can only modify your own requirements.");
+            return res.status(403).redirect("/companies/my-requirements");
+        }
+        const nextStatus = typeof req.body.status === "string" ? req.body.status.toUpperCase().trim() : "";
+        if (!ALLOWED_COMPANY_STATUSES.has(nextStatus)) {
+            req.flash("error", "Invalid requirement status.");
+            return res.redirect("/companies/my-requirements");
+        }
+        listing.status = nextStatus;
+        if (!listing.companyId) listing.companyId = req.user._id;
+        await listing.save();
+        req.flash("success", `Requirement marked as ${nextStatus.toLowerCase()}.`);
+        return saveSessionAndRedirect(req, res, "/companies/my-requirements");
     } catch (err) {
-        console.error("Error finding matching company listings:", err);
-        req.flash("error", "Error finding matching listings");
-        res.redirect("/companies");
+        console.error("Company requirement status update error:", err);
+        req.flash("error", "Unable to update requirement status.");
+        return res.redirect("/companies/my-requirements");
     }
+});
+
+// Match Logic Route (reuses unified listing detail view)
+router.get("/companies/match/:id", isLoggedIn, (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        req.flash("error", "Listing not found");
+        return res.redirect("/companies");
+    }
+    return res.redirect(`/companies/${req.params.id}`);
 });
 
 // Show Listing
 router.get("/companies/:id", isLoggedIn, async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            req.flash("error", "Listing not found");
+            return res.redirect("/companies");
+        }
+
         const listing = await CompanyListing.findById(req.params.id);
 
         if (!listing) {
@@ -273,11 +413,13 @@ router.get("/companies/:id", isLoggedIn, async (req, res) => {
             return res.redirect("/companies");
         }
 
+        const isOwner = Boolean(req.user && isCompanyListingOwner(listing, req.user));
         const safeWaste = escapeRegex(listing.wastetypeRequired);
         const safeLoc = escapeRegex(listing.location);
 
         const similarListings = await CompanyListing.find({
             _id: { $ne: listing._id },
+            ...ACTIVE_COMPANY_FILTER,
             wastetypeRequired: { $regex: new RegExp(safeWaste, "i") },
             location: { $regex: new RegExp(safeLoc, "i") }
         }).limit(5);
@@ -286,40 +428,57 @@ router.get("/companies/:id", isLoggedIn, async (req, res) => {
         if (similarListings.length === 0) {
             finalSimilarListings = await CompanyListing.find({
                 _id: { $ne: listing._id },
+                ...ACTIVE_COMPANY_FILTER,
                 wastetypeRequired: { $regex: new RegExp(safeWaste, "i") }
             }).limit(5);
         }
 
         const matchingFarmers = await FarmersListing.find({
-            wastetype: { $regex: new RegExp(safeWaste, "i") }
+            $and: [
+                { $or: [{ status: "ACTIVE" }, { status: { $exists: false } }] },
+                { quantity: { $gt: 0 } },
+                { wastetype: { $regex: new RegExp(safeWaste, "i") } }
+            ]
         }).sort({ quantity: -1 });
 
         let listingOwner = null;
         let connectionStatus = "none";
         let conversationId = null;
 
-        if (listing.contactEmail) {
+        if (listing.companyId) {
+            listingOwner = await CompanyLogin.findById(listing.companyId);
+        }
+        if (!listingOwner && listing.contactEmail) {
             listingOwner = await CompanyLogin.findOne({ email: listing.contactEmail.toLowerCase() });
         }
 
         if (req.user && listingOwner) {
-            const Request = require("../models/Request");
             const existingRequest = await Request.findOne({
                 senderId: req.user._id,
                 receiverId: listingOwner._id,
                 listingId: listing._id
-            });
+            }).sort({ createdAt: -1 });
 
             if (existingRequest) {
                 connectionStatus = existingRequest.status;
+                conversationId = existingRequest._id;
             }
         }
 
+        const hasAcceptedConnection = connectionStatus === "ACCEPTED";
+        const visibleContact = getVisibleContact(
+            listingOwner || { email: listing.contactEmail, contactNumber: listing.contactPhone },
+            "CompanyLogin",
+            { isOwner, hasAcceptedConnection }
+        );
+
         res.render("showcompany", {
-            listing: listing,
+            listing,
+            isOwner,
+            visibleContact,
             currentUser: req.user,
             similarListings: finalSimilarListings,
-            matchingFarmers: matchingFarmers,
+            matchingFarmers,
             listingOwner,
             connectionStatus,
             conversationId,
@@ -334,12 +493,16 @@ router.get("/companies/:id", isLoggedIn, async (req, res) => {
 
 // Edit Listing Form
 router.get("/companies/:id/edit", companyAuth, async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        req.flash("error", "Listing not found");
+        return res.redirect("/companies/my-requirements");
+    }
     const listing = await CompanyListing.findById(req.params.id);
     if (!listing) {
         req.flash("error", "Listing not found");
-        return res.redirect("/companies");
+        return res.redirect("/companies/my-requirements");
     }
-    if (listing.contactEmail !== req.user.email) {
+    if (!isCompanyListingOwner(listing, req.user)) {
         req.flash("error", "You can only edit your own listings");
         return res.status(403).redirect("/companies");
     }
@@ -349,32 +512,57 @@ router.get("/companies/:id/edit", companyAuth, async (req, res) => {
 // Update Listing
 router.put("/companies/:id", companyAuth, requireCsrf, async (req, res) => {
     try {
+        if (!mongoose.isValidObjectId(req.params.id)) {
+            req.flash("error", "Listing not found");
+            return res.redirect("/companies/my-requirements");
+        }
         const existingListing = await CompanyListing.findById(req.params.id);
         if (!existingListing) {
             req.flash("error", "Listing not found");
-            return res.redirect("/companies");
+            return res.redirect("/companies/my-requirements");
         }
-        if (existingListing.contactEmail !== req.user.email) {
+        if (!isCompanyListingOwner(existingListing, req.user)) {
             req.flash("error", "You can only edit your own listings");
             return res.status(403).redirect("/companies");
         }
 
-        const { wastetypeRequired, requiredQuantity, offeredPrice, location, contactPhone, description } = req.body;
+        const { wastetypeRequired, requiredQuantity, offeredPrice, location, contactPhone, description, status } = req.body;
+        const safeWaste = typeof wastetypeRequired === "string" ? wastetypeRequired.trim().slice(0, 120) : "";
+        const safeLocation = typeof location === "string" ? location.trim().slice(0, 200) : "";
+        const parsedQty = Number(requiredQuantity);
+        const hasPrice = offeredPrice !== undefined && offeredPrice !== null && String(offeredPrice).trim() !== "";
+        const parsedPrice = hasPrice ? Number(offeredPrice) : undefined;
+        const cleanPhone = typeof contactPhone === "string" && contactPhone.trim()
+            ? contactPhone.replace(/[\s\-()]/g, "").trim()
+            : String(existingListing.contactPhone || req.user.contactNumber || "").replace(/[\s\-()]/g, "").trim();
+
+        if (!safeWaste || !safeLocation || !Number.isFinite(parsedQty) || parsedQty <= 0 ||
+            (hasPrice && (!Number.isFinite(parsedPrice) || parsedPrice < 0)) ||
+            !/^\+?\d{10,15}$/.test(cleanPhone)) {
+            req.flash("error", "Please provide valid waste type, required quantity (> 0), location, and phone number.");
+            return res.redirect(`/companies/${req.params.id}/edit`);
+        }
+
+        const nextStatus = typeof status === "string" && ALLOWED_COMPANY_STATUSES.has(status.toUpperCase())
+            ? status.toUpperCase()
+            : (existingListing.status || "ACTIVE");
 
         const updateData = {
+            companyId: existingListing.companyId || req.user._id,
             companyName: req.user.companyName || req.user.name,
-            wastetypeRequired,
-            requiredQuantity,
-            offeredPrice,
-            location,
-            contactEmail: req.user.email,
-            contactPhone: contactPhone || req.user.contactNumber,
-            description
+            wastetypeRequired: safeWaste,
+            requiredQuantity: parsedQty,
+            offeredPrice: parsedPrice,
+            location: safeLocation,
+            contactEmail: String(req.user.email || "").toLowerCase(),
+            contactPhone: cleanPhone,
+            description: typeof description === "string" ? description.trim().slice(0, 1000) : "",
+            status: nextStatus
         };
 
-        await CompanyListing.findByIdAndUpdate(req.params.id, updateData);
-        req.flash("success", "Company listing updated successfully!");
-        res.redirect("/companies");
+        await CompanyListing.findByIdAndUpdate(req.params.id, updateData, { runValidators: true });
+        req.flash("success", "Company requirement updated successfully!");
+        res.redirect("/companies/my-requirements");
     } catch (error) {
         console.error("Error updating company listing:", error);
         req.flash("error", "Error updating listing.");
@@ -384,19 +572,23 @@ router.put("/companies/:id", companyAuth, requireCsrf, async (req, res) => {
 
 // Delete Listing
 router.delete("/companies/:id", companyAuth, requireCsrf, async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        req.flash("error", "Listing not found");
+        return res.redirect("/companies/my-requirements");
+    }
     const listing = await CompanyListing.findById(req.params.id);
     if (!listing) {
         req.flash("error", "Listing not found");
-        return res.redirect("/companies");
+        return res.redirect("/companies/my-requirements");
     }
-    if (listing.contactEmail !== req.user.email) {
+    if (!isCompanyListingOwner(listing, req.user)) {
         req.flash("error", "You can only delete your own listings");
         return res.status(403).redirect("/companies");
     }
 
     await CompanyListing.findByIdAndDelete(req.params.id);
-    req.flash("success", "Company listing deleted successfully!");
-    res.redirect("/companies");
+    req.flash("success", "Company requirement deleted successfully!");
+    res.redirect("/companies/my-requirements");
 });
 
 module.exports = router;
